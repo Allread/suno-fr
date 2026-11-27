@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Roulette à Idées · Suno France</title>
+<meta name="description" content="Un personnage, un film, un style : tire ton défi, crée ton son sur Suno et partage-le avec la communauté Suno France.">
+<meta property="og:title" content="🎰 La Roulette à Idées · Suno France">
+<meta property="og:description" content="Un personnage, un film, un style : tire ton défi, crée ton son sur Suno et partage-le dans #roulette.">
+<meta property="og:url" content="https://suno-fr.vercel.app/roulette/">
+<meta name="theme-color" content="#f3c34a">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+  .page{width:100%; display:flex; flex-direction:column; align-items:center; padding:28px 16px 56px}
+  h1{margin:0 0 4px; font-size:clamp(1.6rem,5vw,2.2rem); letter-spacing:.04em; text-align:center}
+  .sub{margin:0 0 20px; color:var(--muted); text-align:center; max-width:640px}
+  .wrap{width:100%; max-width:960px}
+
+  .steps{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0 0 22px; padding:0; list-style:none}
+  .steps li{background:rgba(31,24,48,.7); border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:.95rem; color:var(--muted)}
+  .steps b{display:block; color:var(--gold); font-size:1rem; margin-bottom:2px}
+
+  .reels{display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .reel{
+    background:var(--panel); border:2px solid var(--gold);
+    border-radius:14px; padding:14px; text-align:center;
+    box-shadow:0 6px 24px rgba(0,0,0,.4);
+  }
+  .reel h2{margin:0 0 10px; font-size:1.05rem; color:var(--gold); text-transform:uppercase; letter-spacing:.12em}
+  .window{
+    height:120px; display:flex; align-items:center; justify-content:center;
+    background:#0d0a14; border-radius:10px; border:1px solid var(--line);
+    font-size:1.4rem; line-height:1.25; padding:10px; overflow:hidden;
+    transition:color .2s; overflow-wrap:anywhere;
+  }
+  .window.spinning{color:var(--muted); filter:blur(.7px)}
+  .window.done{color:var(--gold); animation:pop .45s ease}
+  @keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){.window.done{animation:none}}
+  .lock{display:inline-flex; align-items:center; gap:6px; margin-top:10px; min-height:32px; font-size:.9rem; color:var(--muted); cursor:pointer}
+
+  .controls{margin:22px 0 8px; display:flex; gap:16px; flex-wrap:wrap; align-items:center; justify-content:center}
+  button{
+    font:inherit; cursor:pointer; border:0; border-radius:999px;
+    padding:14px 36px; font-size:1.2rem; font-weight:bold; letter-spacing:.06em;
+    background:var(--accent); color:#fff; box-shadow:0 4px 0 #9d2c3d; min-height:44px;
+  }
+  button:active{transform:translateY(3px); box-shadow:0 1px 0 #9d2c3d}
+  button:disabled{opacity:.55; cursor:wait}
+  button.small{padding:8px 18px; font-size:.95rem; background:var(--line); box-shadow:0 3px 0 #251d3a}
+  button:focus-visible,input:focus-visible,select:focus-visible,.lock:focus-within{outline:2px solid var(--gold); outline-offset:2px}
+  select,input[type=text],input[type=url]{
+    font:inherit; font-size:16px; padding:10px 12px; border-radius:8px; min-height:44px; width:100%;
+    background:#0d0a14; color:var(--text); border:1px solid var(--line);
+  }
+  .controls select{width:auto; background:var(--panel)}
+  label.opt{color:var(--muted)}
+
+  .card{margin-top:20px; padding:20px 24px; background:var(--panel); border-radius:14px}
+  .card h3{margin:0 0 12px; color:var(--gold); text-transform:uppercase; letter-spacing:.12em; font-size:1rem}
+  .result{border:2px dashed var(--gold)}
+  .result p{margin:6px 0; font-size:1.2rem}
+  .result b{color:var(--muted); font-weight:normal; display:inline-block; min-width:110px}
+  .empty{color:var(--muted); font-style:italic}
+
+  .post{border:2px solid var(--accent)}
+  .post .intro{margin:0 0 16px; color:var(--muted)}
+  .grid{display:grid; gap:14px; grid-template-columns:repeat(2,minmax(0,1fr))}
+  .field{display:flex; flex-direction:column; gap:6px}
+  .field.full{grid-column:1/-1}
+  .field span{font-size:.95rem; color:var(--muted)}
+  .field small{color:var(--muted); font-size:.85rem}
+  .hp{position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden}
+  .post .controls{justify-content:flex-start; margin:18px 0 0}
+  .status{margin:12px 0 0; min-height:1.5em}
+  .status.ok{color:var(--ok)}
+  .status.err{color:#ff8a9a}
+
+  .history{margin-top:20px; color:var(--muted)}
+  .history h3{font-size:.95rem; text-transform:uppercase; letter-spacing:.1em; margin:0 0 8px}
+  .history ol{margin:0; padding-left:22px; font-size:.95rem}
+  .history li{margin:3px 0}
+  .history .done-tag{color:var(--ok)}
+
+  @media (max-width:600px){
+    .steps{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
+    .card{padding:16px}
+    .result b{min-width:90px}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="in">
+    <a class="brand" href="/" aria-label="Suno France, accueil">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#1f1830" stroke="#f3c34a" stroke-width="2.5"/><g fill="#f3c34a"><rect x="11" y="16" width="3" height="8" rx="1.5"/><rect x="16" y="11" width="3" height="18" rx="1.5"/><rect x="21" y="14" width="3" height="12" rx="1.5"/><rect x="26" y="9" width="3" height="22" rx="1.5"/></g></svg>
+      Suno France
+    </a>
+    <nav class="nav" aria-label="Navigation principale">
+      <a href="/">Accueil</a>
+      <a href="/roulette/" aria-current="page">Roulette à Idées</a>
+      <a class="btn small" href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Rejoindre le Discord</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+<h1>🎰 La Roulette à Idées</h1>
+<p class="sub">Un personnage, un film, un style : trois roulettes, un défi. Crée ton son sur Suno et partage-le avec la commu !</p>
+
+<div class="wrap">
+  <ol class="steps">
+    <li><b>1. Tire ton défi</b>Lance la roulette, garde ce qui te plaît, relance le reste.</li>
+    <li><b>2. Crée ton son</b>Sur <a href="https://suno.com/create" target="_blank" rel="noopener">suno.com/create</a>, à partir de ton tirage.</li>
+    <li><b>3. Poste-le</b>Colle ton lien Suno plus bas : il arrive direct dans #roulette.</li>
+  </ol>
+
+  <div class="reels">
+    <div class="reel">
+      <h2>Personnage</h2>
+      <div class="window" id="w-persos">?</div>
+      <label class="lock"><input type="checkbox" id="k-persos"> Garder celui-ci</label>
+    </div>
+    <div class="reel">
+      <h2>Film</h2>
+      <div class="window" id="w-films">?</div>
+      <label class="lock"><input type="checkbox" id="k-films"> Garder celui-ci</label>
+    </div>
+    <div class="reel">
+      <h2>Style musical</h2>
+      <div class="window" id="w-styles">?</div>
+      <label class="lock"><input type="checkbox" id="k-styles"> Garder celui-ci</label>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="go" type="button">LANCER !</button>
+    <label class="opt">Style :
+      <select id="mode">
+        <option value="auto">simple ou combiné (au hasard)</option>
+        <option value="simple">toujours simple</option>
+        <option value="duo">toujours combiné (2 styles)</option>
+      </select>
+    </label>
+  </div>
+
+  <section class="card result" id="result" aria-live="polite">
+    <h3>Ton tirage</h3>
+    <p class="empty">Pas encore de tirage. Appuie sur « Lancer ! ».</p>
+  </section>
+  <div class="controls">
+    <button class="small" id="copy" type="button" disabled>Copier le tirage</button>
+  </div>
+
+  <section class="card post" aria-labelledby="post-title">
+    <h3 id="post-title">Ton son est prêt ? Poste-le !</h3>
+    <p class="intro">Il sera publié dans le salon #roulette du Discord Suno France, avec ton tirage.</p>
+    <form id="post-form" novalidate>
+      <div class="grid">
+        <label class="field full">
+          <span>Le tirage de ce son</span>
+          <select id="f-tirage" required></select>
+          <small>Tes tirages sont gardés dans ce navigateur : tu peux revenir poster plus tard.</small>
+        </label>
+        <label class="field">
+          <span>Ton pseudo Discord</span>
+          <input type="text" id="f-pseudo" maxlength="32" autocomplete="nickname" required>
+        </label>
+        <label class="field">
+          <span>Titre du morceau (facultatif)</span>
+          <input type="text" id="f-titre" maxlength="80">
+        </label>
+        <label class="field full">
+          <span>Lien Suno</span>
+          <input type="url" id="f-lien" inputmode="url" placeholder="https://suno.com/s/…" required>
+          <small>Dans Suno : bouton Partager → Copier le lien. Le morceau doit être public ou accessible par lien.</small>
+        </label>
+        <label class="hp" aria-hidden="true">Ne pas remplir
+          <input type="text" id="f-website" tabindex="-1" autocomplete="off">
+        </label>
+      </div>
+      <div class="controls">
+        <button id="send" type="submit">Poster dans #roulette</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </form>
+  </section>
+
+  <section class="history" id="history" hidden>
+    <h3>Tes tirages précédents</h3>
+    <ol id="hist-list"></ol>
+  </section>
+</div>
+</main>
+
+<footer class="site-footer">
+  <div class="in">
+    <span>Suno France · communauté non officielle, non affiliée à Suno, Inc.</span>
+    <nav aria-label="Liens du pied de page">
+      <a href="/">Accueil</a>
+      <a href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/data.js"></script>
+<script>
+{
+  const DATA = window.ROULETTE_DATA;
+  const ENDPOINT = "/api/roulette";   // fonction serveur qui poste dans Discord
+  const COOLDOWN_MS = 60 * 1000;       // 1 envoi par minute depuis ce navigateur
+  const MAX_HISTORY = 12;
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const rnd = a => a[Math.floor(Math.random() * a.length)];
+  const $ = id => document.getElementById(id);
+  const KEYS = ["persos", "films", "styles"];
+
+  const current = Object.assign({ persos: null, films: null, styles: null }, store.get("roulette.current", {}));
+  let hist = store.get("roulette.history", []);
+  if (!Array.isArray(hist)) hist = [];
+  hist = hist.filter(h => h && h.persos && h.films && h.styles).slice(0, MAX_HISTORY);
+
+  function saveAll() {
+    store.set("roulette.current", current);
+    store.set("roulette.history", hist);
+  }
+
+  function pickStyle() {
+    const mode = $("mode").value;
+    const combine = mode === "duo" || (mode === "auto" && Math.random() < 0.5);
+    const a = rnd(DATA.styles);
+    if (!combine) return a;
+    let b;
+    do { b = rnd(DATA.styles); } while (b === a);
+    return a + " × " + b;
+  }
+  const pick = key => key === "styles" ? pickStyle() : rnd(DATA[key]);
+
+  function spinReel(key, final, duration) {
+    return new Promise(resolve => {
+      const el = $("w-" + key);
+      el.classList.remove("done");
+      el.classList.add("spinning");
+      let elapsed = 0, delay = 50;
+      (function tick() {
+        if (elapsed >= duration) {
+          el.textContent = final;
+          el.classList.remove("spinning");
+          void el.offsetWidth;
+          el.classList.add("done");
+          resolve();
+          return;
+        }
+        el.textContent = pick(key);
+        elapsed += delay;
+        delay *= 1.08;
+        setTimeout(tick, delay);
+      })();
+    });
+  }
+
+  const tirageText = t => "Personnage : " + t.persos + "\nFilm : " + t.films + "\nStyle : " + t.styles;
+
+  function renderResult() {
+    const box = $("result");
+    box.replaceChildren();
+    const h = document.createElement("h3");
+    h.textContent = "Ton tirage";
+    box.append(h);
+    if (!current.persos) {
+      const p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = "Pas encore de tirage. Appuie sur « Lancer ! ».";
+      box.append(p);
+      return;
+    }
+    [["Personnage", current.persos], ["Film", current.films], ["Style", current.styles]].forEach(([label, value]) => {
+      const p = document.createElement("p");
+      const b = document.createElement("b");
+      b.textContent = label;
+      p.append(b, " ", value);
+      box.append(p);
+    });
+    $("copy").disabled = false;
+  }
+
+  function renderHistory() {
+    const list = $("hist-list");
+    list.replaceChildren();
+    hist.forEach(h => {
+      const li = document.createElement("li");
+      li.textContent = h.persos + " / " + h.films + " / " + h.styles;
+      if (h.posted) {
+        const tag = document.createElement("span");
+        tag.className = "done-tag";
+        tag.textContent = "  ✓ posté";
+        li.append(tag);
+      }
+      list.append(li);
+    });
+    $("history").hidden = hist.length === 0;
+  }
+
+  function renderSelect(keepIndex) {
+    const sel = $("f-tirage");
+    const prev = keepIndex ? sel.value : "0";
+    sel.replaceChildren();
+    if (!hist.length) {
+      const o = document.createElement("option");
+      o.value = "";
+      o.textContent = "Fais d'abord un tirage avec « Lancer ! »";
+      sel.append(o);
+      sel.disabled = true;
+      return;
+    }
+    sel.disabled = false;
+    hist.forEach((h, i) => {
+      const o = document.createElement("option");
+      o.value = String(i);
+      o.textContent = (h.posted ? "✓ " : "") + h.persos + " · " + h.films + " · " + h.styles;
+      sel.append(o);
+    });
+    sel.value = hist[prev] ? prev : "0";
+  }
+
+  function setStatus(msg, kind) {
+    const el = $("status");
+    el.textContent = msg;
+    el.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function isSunoLink(raw) {
+    try {
+      const u = new URL(raw);
+      return /^https?:$/.test(u.protocol)
+        && ["suno.com", "www.suno.com", "app.suno.ai"].includes(u.hostname.toLowerCase())
+        && /^\/(song|s|embed)\/[A-Za-z0-9-]{4,64}\/?$/.test(u.pathname);
+    } catch (e) { return false; }
+  }
+
+  $("go").addEventListener("click", async () => {
+    const btn = $("go");
+    btn.disabled = true;
+    $("copy").disabled = true;
+    const jobs = [];
+    KEYS.forEach((key, i) => {
+      if ($("k-" + key).checked && current[key]) return;
+      current[key] = pick(key);
+      jobs.push(spinReel(key, current[key], 1800 + i * 900));
+    });
+    await Promise.all(jobs);
+    hist.unshift({ persos: current.persos, films: current.films, styles: current.styles, t: Date.now(), posted: false });
+    hist = hist.slice(0, MAX_HISTORY);
+    saveAll();
+    renderResult();
+    renderHistory();
+    renderSelect(false);
+    btn.disabled = false;
+  });
+
+  function fallbackCopy(txt, done) {
+    const ta = document.createElement("textarea");
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  $("copy").addEventListener("click", () => {
+    const txt = tirageText(current);
+    const done = () => {
+      $("copy").textContent = "Copié !";
+      setTimeout(() => ($("copy").textContent = "Copier le tirage"), 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopy(txt, done));
+    } else {
+      fallbackCopy(txt, done);
+    }
+  });
+
+  $("f-pseudo").addEventListener("change", e => store.set("roulette.pseudo", e.target.value.trim()));
+
+  $("post-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const t = hist[Number($("f-tirage").value)];
+    const pseudo = $("f-pseudo").value.trim();
+    const titre = $("f-titre").value.trim();
+    const lien = $("f-lien").value.trim();
+
+    if (!t) return setStatus("Fais d'abord un tirage avec « Lancer ! ».", "err");
+    if (!pseudo) { $("f-pseudo").focus(); return setStatus("Indique ton pseudo Discord.", "err"); }
+    if (!isSunoLink(lien)) { $("f-lien").focus(); return setStatus("Ce lien ne ressemble pas à un lien Suno (https://suno.com/s/… ou https://suno.com/song/…).", "err"); }
+    const wait = COOLDOWN_MS - (Date.now() - store.get("roulette.lastPost", 0));
+    if (wait > 0) return setStatus("Doucement 🙂 Attends encore " + Math.ceil(wait / 1000) + " s avant de reposter.", "err");
+
+    const btn = $("send");
+    btn.disabled = true;
+    setStatus("Envoi en cours…");
+    try {
+      const r = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pseudo, titre, lien, perso: t.persos, film: t.films, style: t.styles, website: $("f-website").value })
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.ok) throw new Error(data.error || "erreur " + r.status);
+      store.set("roulette.lastPost", Date.now());
+      store.set("roulette.pseudo", pseudo);
+      t.posted = true;
+      saveAll();
+      renderHistory();
+      renderSelect(true);
+      $("f-lien").value = "";
+      $("f-titre").value = "";
+      setStatus("C'est posté dans #roulette ! Merci pour ton son 🎉", "ok");
+    } catch (err) {
+      setStatus("Envoi impossible : " + err.message, "err");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // État au chargement : on retrouve le dernier tirage et le pseudo
+  KEYS.forEach(key => { if (current[key]) $("w-" + key).textContent = current[key]; });
+  $("f-pseudo").value = store.get("roulette.pseudo", "");
+  renderResult();
+  renderHistory();
+  renderSelect(false);
+}
+</script>
+</body>
+</html>

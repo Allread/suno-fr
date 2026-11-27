@@ -1,96 +1,190 @@
 <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script defer src="/_vercel/insights/script.js"></script>
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/@exampledev/new.css@1.1.2/new.min.css"
-    />
-    <title>Vercel HTML Starter</title>
-    <meta
-      name="description"
-      content="High-performance HTML based website template."
-    />
-  </head>
-  <body>
-    <h1>Vercel HTML Starter</h1>
-    <p>
-      This template is a simple, but powerful single
-      <code>index.html</code> file deployed to
-      <a href="https://vercel.com">Vercel</a>. When your site is deployed, all
-      static assets (like HTML, JavaScript, CSS, images, and more) are deployed
-      globally to every
-      <a href="https://vercel.com/docs/concepts/edge-network/overview"
-        >Vercel Edge Network</a
-      >
-      region.
-    </p>
-    <h2>Simple, privacy-friendly analytics</h2>
-    <p>
-      Want to understand your visitor traffic? Vercel Analytics gives you
-      first-party, privacy-friendly traffic analytics for your HTML site. This
-      template is already configured using the following script:
-    </p>
-    <pre><code>&lt;script defer src="/_vercel/insights/script.js"&gt;&lt;/script&gt;</code></pre>
-    <p>
-      Learn more about
-      <a href="https://vercel.com/analytics">Vercel Analytics</a>.
-    </p>
-    <h2>Integrated with git</h2>
-    <p>
-      Deploying updates to your site is as simple as
-      <code>git push</code> thanks to Vercel's advanced
-      <a href="https://vercel.com/docs/concepts/git">Git Integration</a>.
-      Support for GitHub, GitLab, Bitbucket is zero-configuration, and with the
-      flexible Vercel CLI and API, you can integrate with any tool possible.
-    </p>
-    <p>
-      Learn more about
-      <a href="https://vercel.com/docs/concepts/git">Git Integration</a>.
-    </p>
-    <h2>Fast <code>gzip</code> compression</h2>
-    <p>
-      To help ensure the smallest possible file sizes for your static assets,
-      the Vercel Edge Network compresses files by default using
-      <code>gzip</code>. You can also optionally use
-      <code>brotli</code> compressesion if you prefer.
-    </p>
-    <p>
-      Learn more about
-      <a href="https://vercel.com/docs/concepts/edge-network/compression"
-        >compression</a
-      >.
-    </p>
-    <h2>Advanced routing configuration</h2>
-    <p>
-      Vercel gives you a variety of ways to configure the routing of your
-      website. For example, adding redirects, rewrites, or headers to your page.
-      While you can use <code>vercel.json</code> to define these through JSON,
-      you can also express your routing configuration as code using
-      <a href="https://vercel.com/docs/concepts/functions/edge-middleware"
-        >Vercel Edge Middleware</a
-      >.
-    </p>
-    <p>
-      Middleware runs before the
-      <a href="https://vercel.com/docs/concepts/edge-network/caching"
-        >Vercel Edge Network Cache</a
-      >, so you can configure routing exactly as your application needs. For
-      example, this template uses <code>middleware.js</code> defined in the root
-      of the repository to add additional security headers to the site:
-    </p>
-    <pre><code>referrer-policy: origin-when-cross-origin
-strict-transport-security: max-age=31536000; includeSubDomains; preload
-x-content-type-options: nosniff
-x-dns-prefetch-control: on
-x-frame-options: DENY</code></pre>
-    <p>
-      Learn more about
-      <a href="https://vercel.com/docs/concepts/functions/edge-middleware"
-        >Vercel Edge Middleware</a
-      >.
-    </p>
-  </body>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suno France · La communauté francophone des créateurs Suno</title>
+<meta name="description" content="Suno France, la communauté francophone des créateurs de musique avec Suno : partage tes morceaux, progresse avec la commu, trouve des collaborateurs et relève des défis musicaux.">
+<meta property="og:title" content="Suno France">
+<meta property="og:description" content="La communauté francophone des créateurs de musique avec Suno. Partage, entraide, collaborations et défis musicaux.">
+<meta property="og:url" content="https://suno-fr.vercel.app/">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f3c34a">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+  .hero{position:relative; padding:clamp(48px,8vw,96px) 16px 0; text-align:center; overflow:hidden}
+  .hero h1{margin:0 auto 14px; max-width:820px; font-size:clamp(2rem,6vw,3.3rem); line-height:1.08; text-wrap:balance}
+  .hero p{margin:0 auto 26px; max-width:620px; color:var(--muted); font-size:1.1rem}
+  .hero .actions{display:flex; gap:14px; justify-content:center; flex-wrap:wrap}
+  .wave{display:block; width:100%; max-width:1100px; height:150px; margin:44px auto 0}
+  .wave rect{transform-box:fill-box; transform-origin:center; animation:beat 2.6s ease-in-out infinite}
+  @keyframes beat{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.55)}}
+
+  .band{padding:clamp(36px,6vw,72px) 16px}
+  .band .in{max-width:1100px; margin:0 auto}
+  .band h2{margin:0 0 8px; font-size:clamp(1.6rem,4vw,2.2rem); line-height:1.1; color:var(--gold)}
+  .band .lead{margin:0 0 28px; color:var(--muted); max-width:640px}
+  .alt{background:rgba(31,24,48,.55); border-block:1px solid var(--line)}
+
+  .cards{display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px 22px}
+  .card h3{margin:0 0 6px; font-size:1.15rem}
+  .card p{margin:0; color:var(--muted)}
+  .card .tag{display:inline-block; margin-top:12px; font-size:.85rem; color:var(--gold)}
+
+  .roulette{display:grid; gap:32px; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); align-items:center}
+  .roulette p{color:var(--muted); margin:0 0 22px}
+  .mini{display:grid; gap:10px; grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mini div{background:var(--panel); border:2px solid var(--gold); border-radius:12px; padding:12px 10px; text-align:center}
+  .mini b{display:block; color:var(--gold); font-size:.78rem; text-transform:uppercase; letter-spacing:.12em; margin-bottom:6px}
+  .mini span{display:flex; align-items:center; justify-content:center; min-height:64px; background:#0d0a14; border-radius:8px; padding:6px; font-size:1.05rem; line-height:1.2}
+  .mini-note{margin:10px 0 0; font-size:.85rem; color:var(--muted); text-align:right}
+
+  .steps{list-style:none; margin:0; padding:0; display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); counter-reset:s}
+  .steps li{counter-increment:s; background:var(--panel); border-radius:14px; padding:20px 22px 20px 70px; position:relative; border:1px solid var(--line)}
+  .steps li::before{content:counter(s); position:absolute; left:20px; top:18px; width:36px; height:36px; border-radius:50%; background:var(--gold); color:var(--bg); font-weight:bold; display:flex; align-items:center; justify-content:center}
+  .steps h3{margin:0 0 4px; font-size:1.1rem}
+  .steps p{margin:0; color:var(--muted)}
+  .join{margin-top:28px; text-align:center}
+
+  @media (max-width:760px){
+    .roulette{grid-template-columns:1fr}
+    .wave{height:100px; margin-top:32px}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="in">
+    <a class="brand" href="/" aria-label="Suno France, accueil">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#1f1830" stroke="#f3c34a" stroke-width="2.5"/><g fill="#f3c34a"><rect x="11" y="16" width="3" height="8" rx="1.5"/><rect x="16" y="11" width="3" height="18" rx="1.5"/><rect x="21" y="14" width="3" height="12" rx="1.5"/><rect x="26" y="9" width="3" height="22" rx="1.5"/></g></svg>
+      Suno France
+    </a>
+    <nav class="nav" aria-label="Navigation principale">
+      <a href="/" aria-current="page">Accueil</a>
+      <a href="/roulette/">Roulette à Idées</a>
+      <a class="btn small" href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Rejoindre le Discord</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>La communauté francophone des créateurs Suno</h1>
+    <p>Partage tes morceaux, progresse avec la commu, trouve des collaborateurs et relève des défis musicaux avec d'autres passionnés de musique IA.</p>
+    <div class="actions">
+      <a class="btn" href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Rejoindre le Discord</a>
+      <a class="btn ghost" href="/roulette/">Tirer un défi</a>
+    </div>
+    <svg class="wave" id="wave" viewBox="0 0 1100 150" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f3c34a"/>
+          <stop offset="1" stop-color="#e2475d"/>
+        </linearGradient>
+      </defs>
+    </svg>
+  </section>
+
+  <section class="band alt" id="serveur">
+    <div class="in">
+      <h2>Ce qu'on fait sur le serveur</h2>
+      <p class="lead">Que tu débutes sur Suno ou que tu sortes déjà des albums entiers, il y a une place pour toi.</p>
+      <div class="cards">
+        <article class="card">
+          <h3>Partager tes sons</h3>
+          <p>Poste tes créations Suno, tes playlists et tes Hooks, et découvre ce que font les autres.</p>
+        </article>
+        <article class="card">
+          <h3>Présenter ton univers</h3>
+          <p>Un espace dédié pour présenter ta chaîne Suno et ton travail d'artiste.</p>
+        </article>
+        <article class="card">
+          <h3>Apprendre et progresser</h3>
+          <p>Tutos, astuces de prompts et entraide : pose tes questions, la commu répond.</p>
+        </article>
+        <article class="card">
+          <h3>Créer à plusieurs</h3>
+          <p>Trouve un parolier, une voix ou un partenaire pour tes projets musicaux.</p>
+        </article>
+        <article class="card">
+          <h3>Discuter et écouter ensemble</h3>
+          <p>Discussions, actus de l'IA, salon international et salons vocaux Mozart et Berlioz.</p>
+        </article>
+        <article class="card">
+          <h3>Tester les nouveautés</h3>
+          <p>Un laboratoire pour explorer la dernière version de Suno et partager tes découvertes.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="roulette">
+    <div class="in roulette">
+      <div>
+        <h2>La Roulette à Idées</h2>
+        <p>Un personnage, un film, un style musical : la roulette te lance un défi. Tu crées le morceau sur Suno, tu colles ton lien, et ton son est partagé directement dans le salon #roulette du Discord.</p>
+        <a class="btn" href="/roulette/">Lancer la roulette</a>
+      </div>
+      <div>
+        <div class="mini">
+          <div><b>Personnage</b><span>Cyrano de Bergerac</span></div>
+          <div><b>Film</b><span>Le Grand Bleu</span></div>
+          <div><b>Style</b><span>Synthwave</span></div>
+        </div>
+        <p class="mini-note">Exemple de tirage</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="rejoindre">
+    <div class="in">
+      <h2>Nous rejoindre en 3 étapes</h2>
+      <p class="lead">L'inscription est gratuite, il suffit d'un compte Discord.</p>
+      <ol class="steps">
+        <li><h3>Rejoins le serveur</h3><p>Clique sur le lien d'invitation et accepte-le dans Discord.</p></li>
+        <li><h3>Lis le règlement</h3><p>Valide-le pour débloquer l'accès à tous les salons.</p></li>
+        <li><h3>Présente-toi</h3><p>Dis-nous qui tu es et ce que tu crées dans #présentation.</p></li>
+      </ol>
+      <div class="join">
+        <a class="btn" href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Rejoindre Suno France</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="in">
+    <span>Suno France · communauté non officielle, non affiliée à Suno, Inc.</span>
+    <nav aria-label="Liens du pied de page">
+      <a href="/roulette/">Roulette à Idées</a>
+      <a href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+{
+  // Onde sonore décorative du haut de page
+  const svg = document.getElementById("wave");
+  const N = 72, W = 1100, H = 150, gap = 4;
+  const bw = W / N - gap;
+  let bars = "";
+  for (let i = 0; i < N; i++) {
+    const x = i / (N - 1);
+    const env = Math.sin(Math.PI * x);
+    const v = 0.25 + 0.75 * env * (0.55 + 0.45 * Math.abs(Math.sin(i * 0.9) * Math.cos(i * 0.37)));
+    const h = Math.max(8, v * H);
+    const delay = ((i * 37) % 26) / 10;
+    bars += '<rect x="' + (i * (bw + gap) + gap / 2).toFixed(1) + '" y="' + ((H - h) / 2).toFixed(1) +
+      '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + (bw / 2).toFixed(1) +
+      '" fill="url(#g)" style="animation-delay:-' + delay + 's"/>';
+  }
+  svg.insertAdjacentHTML("beforeend", bars);
+}
+</script>
+</body>
 </html>
