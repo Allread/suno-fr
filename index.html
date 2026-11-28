@@ -51,6 +51,15 @@
   .steps h3{margin:0 0 4px; font-size:1.1rem}
   .steps p{margin:0; color:var(--muted)}
   .rejoindre-cta{margin-top:28px; text-align:center}
+  .vs{padding:18px; border-radius:12px; background:#0d0a14; border:2px solid var(--accent)}
+  .vs-q{margin:0 0 12px!important; color:var(--text)!important; font-weight:bold}
+  .vs-bar{position:relative; display:flex; justify-content:space-between; gap:10px; align-items:center; min-height:44px; padding:8px 12px; margin-top:8px; border-radius:8px; background:var(--panel); overflow:hidden}
+  .vs-bar span{position:absolute; inset:0 auto 0 0; opacity:.35}
+  .vs-bar .r{background:var(--accent)}
+  .vs-bar .b{background:#4a7bd8}
+  .vs-bar b,.vs-bar i{position:relative; font-style:normal; font-size:.95rem}
+  .vs-bar b{font-weight:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .vs-bar i{color:var(--gold); flex:none}
 
   @media (max-width:760px){
     .roulette,.split{grid-template-columns:1fr}
@@ -69,6 +78,7 @@
     <nav class="nav" aria-label="Navigation principale">
       <a href="/" aria-current="page">Accueil</a>
       <a href="/roulette/">Roulette<span class="nav-long">&nbsp;à Idées</span></a>
+      <a href="/duels/">Duels</a>
       <a href="/prompt/"><span class="nav-long">Générateur de prompts</span><span class="nav-short">Prompts</span></a>
       <a href="/inspiration/">Inspiration</a>
     </nav>
@@ -173,7 +183,25 @@
     </div>
   </section>
 
-  <section class="band alt" id="rejoindre">
+  <section class="band alt" id="duels">
+    <div class="in split">
+      <div>
+        <div class="vs" aria-hidden="true">
+          <p class="vs-q">Quel son tu préfères ?</p>
+          <div class="vs-bar"><span class="r" style="width:58%"></span><b>🔴 Léa · Néon sur la Seine</b><i>58 %</i></div>
+          <div class="vs-bar"><span class="b" style="width:42%"></span><b>🔵 Max · Le Grand Saut</b><i>42 %</i></div>
+        </div>
+        <p class="mini-note">Exemple de sondage dans #duels</p>
+      </div>
+      <div>
+        <h2>Duels</h2>
+        <p>Lance un défi avec un tirage de la roulette et ton son, gardé secret. Un autre membre le relève avec le même tirage : les deux morceaux sont dévoilés ensemble dans #duels, et la commu vote pendant 7 jours.</p>
+        <a class="btn" href="/duels/">Lancer un duel</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="rejoindre">
     <div class="in">
       <h2>Nous rejoindre en 3 étapes</h2>
       <p class="lead">L'inscription est gratuite, il suffit d'un compte Discord.</p>
@@ -194,6 +222,7 @@
     <span>Suno France · communauté non officielle, non affiliée à Suno, Inc.</span>
     <nav aria-label="Liens du pied de page">
       <a href="/roulette/">Roulette à Idées</a>
+      <a href="/duels/">Duels</a>
       <a href="/prompt/">Générateur de prompts</a>
       <a href="/inspiration/">Inspiration</a>
       <a href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Discord</a>

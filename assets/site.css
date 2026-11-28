@@ -12,6 +12,7 @@ body{
   display:flex; flex-direction:column; overflow-x:clip;
 }
 a{color:var(--gold)}
+[hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--gold); outline-offset:2px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{animation:none!important; transition:none!important}}
 

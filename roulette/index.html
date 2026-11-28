@@ -103,6 +103,7 @@
     <nav class="nav" aria-label="Navigation principale">
       <a href="/">Accueil</a>
       <a href="/roulette/" aria-current="page">Roulette<span class="nav-long">&nbsp;à Idées</span></a>
+      <a href="/duels/">Duels</a>
       <a href="/prompt/"><span class="nav-long">Générateur de prompts</span><span class="nav-short">Prompts</span></a>
       <a href="/inspiration/">Inspiration</a>
     </nav>
@@ -156,6 +157,7 @@
   </section>
   <div class="controls">
     <button class="small" id="copy" type="button" disabled>Copier le tirage</button>
+    <a class="btn small ghost" id="duel" href="/duels/?depuis=roulette" hidden>⚔️ Lancer un duel avec ce tirage</a>
   </div>
 
   <section class="card post" aria-labelledby="post-title">
@@ -204,6 +206,7 @@
     <span>Suno France · communauté non officielle, non affiliée à Suno, Inc.</span>
     <nav aria-label="Liens du pied de page">
       <a href="/">Accueil</a>
+      <a href="/duels/">Duels</a>
       <a href="/prompt/">Générateur de prompts</a>
       <a href="/inspiration/">Inspiration</a>
       <a href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Discord</a>
@@ -294,6 +297,7 @@
       box.append(p);
     });
     $("copy").disabled = false;
+    $("duel").hidden = false;
   }
 
   function renderHistory() {
@@ -354,6 +358,7 @@
     const btn = $("go");
     btn.disabled = true;
     $("copy").disabled = true;
+    $("duel").hidden = true;
     const jobs = [];
     KEYS.forEach((key, i) => {
       if ($("k-" + key).checked && current[key]) return;

@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duels · Suno France</title>
+<meta name="description" content="Même tirage, deux sons, et c'est la commu qui vote. Lance un défi ou relève celui d'un membre du Discord Suno France.">
+<meta property="og:title" content="⚔️ Duels · Suno France">
+<meta property="og:description" content="Même tirage, deux sons, et c'est la commu qui vote. Lance un défi ou relève celui d'un membre du Discord Suno France.">
+<meta property="og:url" content="https://suno-fr.vercel.app/duels/">
+<meta name="theme-color" content="#e0533d">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+  .page{width:100%; display:flex; flex-direction:column; align-items:center; padding:28px 16px 56px}
+  h1{margin:0 0 4px; font-size:clamp(1.6rem,5vw,2.2rem); letter-spacing:.04em; text-align:center}
+  .sub{margin:0 0 20px; color:var(--muted); text-align:center; max-width:640px}
+  .wrap{width:100%; max-width:960px}
+
+  .steps{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0 0 22px; padding:0; list-style:none}
+  .steps li{background:rgba(31,24,48,.7); border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:.95rem; color:var(--muted)}
+  .steps b{display:block; color:var(--gold); font-size:1rem; margin-bottom:2px}
+
+  .reels{display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .reel{background:var(--panel); border:2px solid var(--gold); border-radius:14px; padding:14px; text-align:center; box-shadow:0 6px 24px rgba(0,0,0,.4)}
+  .reel h2{margin:0 0 10px; font-size:1.05rem; color:var(--gold); text-transform:uppercase; letter-spacing:.12em}
+  .window{height:120px; display:flex; align-items:center; justify-content:center; background:#0d0a14; border-radius:10px; border:1px solid var(--line); font-size:1.4rem; line-height:1.25; padding:10px; overflow:hidden; transition:color .2s; overflow-wrap:anywhere}
+  .window.spinning{color:var(--muted); filter:blur(.7px)}
+  .window.done{color:var(--gold); animation:pop .45s ease}
+  @keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){.window.done{animation:none}}
+  .lock{display:inline-flex; align-items:center; gap:6px; margin-top:10px; min-height:32px; font-size:.9rem; color:var(--muted); cursor:pointer}
+
+  .controls{margin:22px 0 8px; display:flex; gap:16px; flex-wrap:wrap; align-items:center; justify-content:center}
+  button{font:inherit; cursor:pointer; border:0; border-radius:999px; padding:14px 36px; font-size:1.2rem; font-weight:bold; letter-spacing:.06em; background:var(--accent); color:#fff; box-shadow:0 4px 0 #9d2c3d; min-height:44px}
+  button:active{transform:translateY(3px); box-shadow:0 1px 0 #9d2c3d}
+  button:disabled{opacity:.55; cursor:wait}
+  button.small{padding:8px 18px; font-size:.95rem; background:var(--line); box-shadow:0 3px 0 #251d3a}
+  button:focus-visible,input:focus-visible,select:focus-visible,.lock:focus-within{outline:2px solid var(--gold); outline-offset:2px}
+  select,input[type=text],input[type=url]{font:inherit; font-size:16px; padding:10px 12px; border-radius:8px; min-height:44px; width:100%; background:#0d0a14; color:var(--text); border:1px solid var(--line)}
+  .controls select{width:auto; background:var(--panel)}
+  label.opt{color:var(--muted)}
+
+  .card{margin-top:20px; padding:20px 24px; background:var(--panel); border-radius:14px}
+  .card h3{margin:0 0 12px; color:var(--gold); text-transform:uppercase; letter-spacing:.12em; font-size:1rem}
+  .post{border:2px solid var(--accent)}
+  .post .intro{margin:0 0 16px; color:var(--muted)}
+  .grid{display:grid; gap:14px; grid-template-columns:repeat(2,minmax(0,1fr))}
+  .field{display:flex; flex-direction:column; gap:6px}
+  .field.full{grid-column:1/-1}
+  .field span{font-size:.95rem; color:var(--muted)}
+  .field small{color:var(--muted); font-size:.85rem}
+  .hp{position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden}
+  .post .controls{justify-content:flex-start; margin:18px 0 0}
+  .status{margin:12px 0 0; min-height:1.5em}
+  .status.ok{color:var(--ok)}
+  .status.err{color:#ff8a9a}
+
+  .ok-card{border:2px solid var(--ok)}
+  .ok-card h3{color:var(--ok)}
+  .ok-card p{margin:0 0 12px}
+  .linkrow{display:flex; gap:10px; align-items:center}
+  .linkrow input{flex:1; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:14px}
+  .note{color:var(--muted); font-size:.92rem; margin:12px 0 0!important}
+  .actions{display:flex; gap:12px; flex-wrap:wrap; margin-top:14px}
+
+  .defi-titre{margin:0 0 4px; text-align:center; font-size:1.3rem}
+  .defi-titre span{color:var(--gold)}
+  .expire{margin:0 0 18px; text-align:center; color:var(--muted); font-size:.95rem}
+  .charge{text-align:center; color:var(--muted); font-style:italic}
+  .erreur{border:2px solid #ff8a9a; text-align:center}
+  .erreur p{margin:0 0 14px}
+
+  .history{margin-top:20px; color:var(--muted)}
+  .history h3{font-size:.95rem; text-transform:uppercase; letter-spacing:.1em; margin:0 0 8px}
+  .history ul{margin:0; padding:0; list-style:none; font-size:.95rem}
+  .history li{display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:6px 0; border-bottom:1px solid var(--line)}
+  .history li button{flex:none}
+
+  @media (max-width:600px){
+    .steps{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
+    .card{padding:16px}
+    .linkrow{flex-direction:column; align-items:stretch}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="in">
+    <a class="brand" href="/" aria-label="Suno France, accueil">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#1f1830" stroke="#f3c34a" stroke-width="2.5"/><g fill="#f3c34a"><rect x="11" y="16" width="3" height="8" rx="1.5"/><rect x="16" y="11" width="3" height="18" rx="1.5"/><rect x="21" y="14" width="3" height="12" rx="1.5"/><rect x="26" y="9" width="3" height="22" rx="1.5"/></g></svg>
+      Suno France
+    </a>
+    <nav class="nav" aria-label="Navigation principale">
+      <a href="/">Accueil</a>
+      <a href="/roulette/">Roulette<span class="nav-long">&nbsp;à Idées</span></a>
+      <a href="/duels/" aria-current="page">Duels</a>
+      <a href="/prompt/"><span class="nav-long">Générateur de prompts</span><span class="nav-short">Prompts</span></a>
+      <a href="/inspiration/">Inspiration</a>
+    </nav>
+    <a class="btn small join" href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener"><span class="nav-long">Rejoindre le&nbsp;</span>Discord</a>
+  </div>
+</header>
+
+<main class="page">
+<h1>⚔️ Duels</h1>
+<p class="sub" id="sub">Même tirage, deux sons, et c'est la commu qui tranche. Lance un défi, ou relève celui d'un autre membre.</p>
+
+<div class="wrap">
+
+  <!-- Lancer un défi -->
+  <div id="mode-lancer">
+    <ol class="steps">
+      <li><b>1. Tire le défi</b>Trois roulettes, ou reprends ton tirage de la Roulette à Idées.</li>
+      <li><b>2. Crée ton son</b>Sur <a href="https://suno.com/create" target="_blank" rel="noopener">suno.com/create</a>, puis lance le défi : il part dans #duels et ton son reste secret.</li>
+      <li><b>3. Place au vote</b>Chaque membre qui relève ouvre un duel avec un sondage Discord de 7 jours.</li>
+    </ol>
+
+    <div class="reels">
+      <div class="reel">
+        <h2>Personnage</h2>
+        <div class="window" id="w-persos">?</div>
+        <label class="lock"><input type="checkbox" id="k-persos"> Garder celui-ci</label>
+      </div>
+      <div class="reel">
+        <h2>Film</h2>
+        <div class="window" id="w-films">?</div>
+        <label class="lock"><input type="checkbox" id="k-films"> Garder celui-ci</label>
+      </div>
+      <div class="reel">
+        <h2>Style musical</h2>
+        <div class="window" id="w-styles">?</div>
+        <label class="lock"><input type="checkbox" id="k-styles"> Garder celui-ci</label>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="go" type="button">TIRER !</button>
+      <label class="opt">Style :
+        <select id="mode">
+          <option value="auto">simple ou combiné (au hasard)</option>
+          <option value="simple">toujours simple</option>
+          <option value="duo">toujours combiné (2 styles)</option>
+        </select>
+      </label>
+      <button class="small" id="reprendre" type="button" hidden>Reprendre mon tirage de la Roulette</button>
+    </div>
+
+    <section class="card post" aria-labelledby="lancer-titre">
+      <h3 id="lancer-titre">Ton son est prêt ? Lance le défi !</h3>
+      <p class="intro">Le défi est posté dans #duels avec ce tirage. Ton son reste caché : il ne sera dévoilé qu'au moment du duel.</p>
+      <form id="form-lancer" novalidate>
+        <div class="grid">
+          <label class="field">
+            <span>Ton pseudo Discord</span>
+            <input type="text" id="l-pseudo" maxlength="32" autocomplete="nickname" required>
+          </label>
+          <label class="field">
+            <span>Titre du morceau (facultatif)</span>
+            <input type="text" id="l-titre" maxlength="80">
+          </label>
+          <label class="field full">
+            <span>Lien Suno de ton son</span>
+            <input type="url" id="l-lien" inputmode="url" placeholder="https://suno.com/s/…" required>
+            <small>Dans Suno : bouton Partager → Copier le lien. Le morceau doit être public ou accessible par lien.</small>
+          </label>
+          <label class="hp" aria-hidden="true">Ne pas remplir
+            <input type="text" id="l-website" tabindex="-1" autocomplete="off">
+          </label>
+        </div>
+        <div class="controls">
+          <button id="l-envoi" type="submit">Lancer le défi dans #duels</button>
+        </div>
+        <p class="status" id="l-status" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card ok-card" id="lance-ok" hidden aria-live="polite">
+      <h3>Défi lancé !</h3>
+      <p>Il est posté dans #duels. Partage aussi ce lien pour trouver un adversaire :</p>
+      <div class="linkrow">
+        <input type="text" id="lance-lien" readonly aria-label="Lien du défi">
+        <button class="small" id="lance-copier" type="button">Copier le lien</button>
+      </div>
+      <p class="note" id="lance-note"></p>
+    </section>
+
+    <section class="history" id="mes-defis" hidden>
+      <h3>Tes défis en cours</h3>
+      <ul id="mes-liste"></ul>
+    </section>
+  </div>
+
+  <!-- Relever un défi -->
+  <div id="mode-relever" hidden>
+    <p class="charge" id="charge">Chargement du défi…</p>
+
+    <section class="card erreur" id="d-erreur" hidden>
+      <p id="d-erreur-msg"></p>
+      <a class="btn small" href="/duels/">Lancer mon propre défi</a>
+    </section>
+
+    <div id="defi" hidden>
+      <h2 class="defi-titre">Défi de <span id="d-pseudo"></span></h2>
+      <p class="expire" id="d-expire"></p>
+
+      <div class="reels">
+        <div class="reel"><h2>Personnage</h2><div class="window done" id="r-persos"></div></div>
+        <div class="reel"><h2>Film</h2><div class="window done" id="r-films"></div></div>
+        <div class="reel"><h2>Style musical</h2><div class="window done" id="r-styles"></div></div>
+      </div>
+
+      <ol class="steps" style="margin-top:22px">
+        <li><b>1. Crée ton son</b>Avec ce tirage, sur <a href="https://suno.com/create" target="_blank" rel="noopener">suno.com/create</a>. Le <a href="/prompt/">générateur de prompts</a> peut t'aider.</li>
+        <li><b>2. Colle ton lien</b>Ton son et celui du lanceur sont dévoilés ensemble dans #duels.</li>
+        <li><b>3. La commu vote</b>Un sondage Discord reste ouvert 7 jours. Que le meilleur son gagne !</li>
+      </ol>
+
+      <section class="card post" id="carte-relever" aria-labelledby="relever-titre">
+        <h3 id="relever-titre">Relever le défi</h3>
+        <form id="form-relever" novalidate>
+          <div class="grid">
+            <label class="field">
+              <span>Ton pseudo Discord</span>
+              <input type="text" id="r-pseudo" maxlength="32" autocomplete="nickname" required>
+            </label>
+            <label class="field">
+              <span>Titre du morceau (facultatif)</span>
+              <input type="text" id="r-titre" maxlength="80">
+            </label>
+            <label class="field full">
+              <span>Lien Suno de ton son</span>
+              <input type="url" id="r-lien" inputmode="url" placeholder="https://suno.com/s/…" required>
+              <small>Dans Suno : bouton Partager → Copier le lien. Le morceau doit être public ou accessible par lien.</small>
+            </label>
+            <label class="hp" aria-hidden="true">Ne pas remplir
+              <input type="text" id="r-website" tabindex="-1" autocomplete="off">
+            </label>
+          </div>
+          <div class="controls">
+            <button id="r-envoi" type="submit">Relever le défi</button>
+          </div>
+          <p class="status" id="r-status" role="status"></p>
+        </form>
+      </section>
+
+      <section class="card ok-card" id="releve-ok" hidden aria-live="polite">
+        <h3>Duel posté !</h3>
+        <p>Ton duel est dans #duels avec son sondage, ouvert 7 jours. Va voter et fais tourner pour que la commu écoute vos deux sons.</p>
+        <div class="actions">
+          <a class="btn small" href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Ouvrir le Discord</a>
+          <a class="btn small ghost" href="/duels/">Lancer mon propre défi</a>
+        </div>
+      </section>
+    </div>
+  </div>
+
+</div>
+</main>
+
+<footer class="site-footer">
+  <div class="in">
+    <span>Suno France · communauté non officielle, non affiliée à Suno, Inc.</span>
+    <nav aria-label="Liens du pied de page">
+      <a href="/">Accueil</a>
+      <a href="/roulette/">Roulette à Idées</a>
+      <a href="/prompt/">Générateur de prompts</a>
+      <a href="/inspiration/">Inspiration</a>
+      <a href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/data.js"></script>
+<script>
+{
+  const DATA = window.ROULETTE_DATA;
+  const ENDPOINT = "/api/duel";
+  const KEYS = ["persos", "films", "styles"];
+  const MAX_DEFIS = 10;
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const $ = id => document.getElementById(id);
+  const rnd = a => a[Math.floor(Math.random() * a.length)];
+  const dateFr = t => new Date(t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+
+  function validStyle(s) {
+    const parts = String(s || "").split(" × ");
+    if (parts.length > 2 || !parts.every(p => DATA.styles.includes(p))) return false;
+    return parts.length === 1 || parts[0] !== parts[1];
+  }
+  const tirageValide = t => !!t && DATA.persos.includes(t.persos) && DATA.films.includes(t.films) && validStyle(t.styles);
+
+  function isSunoLink(raw) {
+    try {
+      const u = new URL(raw);
+      return /^https?:$/.test(u.protocol)
+        && ["suno.com", "www.suno.com", "app.suno.ai"].includes(u.hostname.toLowerCase())
+        && /^\/(song|s|embed)\/[A-Za-z0-9-]{4,64}\/?$/.test(u.pathname);
+    } catch (e) { return false; }
+  }
+
+  function setStatus(id, msg, kind) {
+    const el = $(id);
+    el.textContent = msg;
+    el.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function copier(txt, bouton, libelle) {
+    const fait = () => {
+      bouton.textContent = "Copié !";
+      setTimeout(() => (bouton.textContent = libelle), 1500);
+    };
+    const secours = () => {
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); fait(); } catch (e) {}
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(fait).catch(secours);
+    else secours();
+  }
+
+  async function appeler(corps) {
+    const r = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.ok) throw new Error(data.error || "erreur " + r.status);
+    return data;
+  }
+
+  const pseudoMemo = store.get("roulette.pseudo", "");
+  const params = new URLSearchParams(location.search);
+  const jeton = params.get("d");
+
+  // ——————— Relever un défi ———————
+  if (jeton !== null) {
+    $("mode-lancer").hidden = true;
+    $("mode-relever").hidden = false;
+    $("sub").textContent = "Un membre te lance un défi. Crée ton son avec le même tirage : la commu votera pour son préféré.";
+    $("r-pseudo").value = pseudoMemo;
+    const cleReleve = jeton.slice(0, 24);
+
+    const erreur = msg => {
+      $("charge").hidden = true;
+      $("d-erreur-msg").textContent = msg;
+      $("d-erreur").hidden = false;
+    };
+
+    if (!/^[\w-]{40,2000}$/.test(jeton)) {
+      erreur("Ce lien de défi est incomplet. Vérifie que tu l'as copié en entier.");
+    } else {
+      appeler({ action: "voir", d: jeton }).then(({ defi }) => {
+        $("charge").hidden = true;
+        $("d-pseudo").textContent = defi.pseudo;
+        $("r-persos").textContent = defi.perso;
+        $("r-films").textContent = defi.film;
+        $("r-styles").textContent = defi.style;
+        $("d-expire").textContent = "Défi ouvert jusqu'au " + dateFr(defi.expire) + ".";
+        $("defi").hidden = false;
+        if (store.get("duels.releves", []).includes(cleReleve)) {
+          setStatus("r-status", "Tu as déjà relevé ce défi depuis ce navigateur. Un duel par défi !", "err");
+        }
+      }).catch(err => erreur(err.message === "Failed to fetch" ? "Impossible de joindre le site. Vérifie ta connexion et recharge la page." : err.message));
+    }
+
+    $("r-pseudo").addEventListener("change", e => store.set("roulette.pseudo", e.target.value.trim()));
+
+    $("form-relever").addEventListener("submit", async e => {
+      e.preventDefault();
+      const pseudo = $("r-pseudo").value.trim();
+      const titre = $("r-titre").value.trim();
+      const lien = $("r-lien").value.trim();
+      if (!pseudo) { $("r-pseudo").focus(); return setStatus("r-status", "Indique ton pseudo Discord.", "err"); }
+      if (!isSunoLink(lien)) { $("r-lien").focus(); return setStatus("r-status", "Ce lien ne ressemble pas à un lien Suno (https://suno.com/s/… ou https://suno.com/song/…).", "err"); }
+      const btn = $("r-envoi");
+      btn.disabled = true;
+      setStatus("r-status", "Envoi du duel…");
+      try {
+        await appeler({ action: "relever", d: jeton, pseudo, titre, lien, website: $("r-website").value });
+        store.set("roulette.pseudo", pseudo);
+        const releves = store.get("duels.releves", []);
+        store.set("duels.releves", [cleReleve].concat(Array.isArray(releves) ? releves : []).slice(0, 50));
+        $("carte-relever").hidden = true;
+        $("releve-ok").hidden = false;
+        $("releve-ok").scrollIntoView({ behavior: "smooth", block: "center" });
+      } catch (err) {
+        setStatus("r-status", "Envoi impossible : " + err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  // ——————— Lancer un défi ———————
+  else {
+    const roulette = store.get("roulette.current", null);
+    let current = store.get("duels.current", null);
+    if (!tirageValide(current)) current = { persos: null, films: null, styles: null };
+    if (params.get("depuis") === "roulette" && tirageValide(roulette)) {
+      current = { persos: roulette.persos, films: roulette.films, styles: roulette.styles };
+      store.set("duels.current", current);
+      history.replaceState(null, "", "/duels/");
+    }
+    let mes = store.get("duels.mes", []);
+    mes = (Array.isArray(mes) ? mes : []).filter(m => m && m.lien && m.expire > Date.now()).slice(0, MAX_DEFIS);
+
+    function pickStyle() {
+      const mode = $("mode").value;
+      const combine = mode === "duo" || (mode === "auto" && Math.random() < 0.5);
+      const a = rnd(DATA.styles);
+      if (!combine) return a;
+      let b;
+      do { b = rnd(DATA.styles); } while (b === a);
+      return a + " × " + b;
+    }
+    const pick = key => key === "styles" ? pickStyle() : rnd(DATA[key]);
+
+    function spinReel(key, final, duration) {
+      return new Promise(resolve => {
+        const el = $("w-" + key);
+        el.classList.remove("done");
+        el.classList.add("spinning");
+        let elapsed = 0, delay = 50;
+        (function tick() {
+          if (elapsed >= duration) {
+            el.textContent = final;
+            el.classList.remove("spinning");
+            void el.offsetWidth;
+            el.classList.add("done");
+            resolve();
+            return;
+          }
+          el.textContent = pick(key);
+          elapsed += delay;
+          delay *= 1.08;
+          setTimeout(tick, delay);
+        })();
+      });
+    }
+
+    function afficherTirage() {
+      KEYS.forEach(key => { $("w-" + key).textContent = current[key] || "?"; });
+      const meme = tirageValide(roulette) && KEYS.every(k => roulette[k] === current[k]);
+      $("reprendre").hidden = !tirageValide(roulette) || meme;
+    }
+
+    function afficherMesDefis() {
+      const liste = $("mes-liste");
+      liste.replaceChildren();
+      mes.forEach(m => {
+        const li = document.createElement("li");
+        const txt = document.createElement("span");
+        txt.textContent = m.persos + " · " + m.films + " · " + m.styles + " (jusqu'au " + dateFr(m.expire) + ")";
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "small";
+        b.textContent = "Copier le lien";
+        b.addEventListener("click", () => copier(m.lien, b, "Copier le lien"));
+        li.append(txt, b);
+        liste.append(li);
+      });
+      $("mes-defis").hidden = mes.length === 0;
+    }
+
+    $("go").addEventListener("click", async () => {
+      const btn = $("go");
+      btn.disabled = true;
+      const jobs = [];
+      KEYS.forEach((key, i) => {
+        if ($("k-" + key).checked && current[key]) return;
+        current[key] = pick(key);
+        jobs.push(spinReel(key, current[key], 1800 + i * 900));
+      });
+      await Promise.all(jobs);
+      store.set("duels.current", current);
+      afficherTirage();
+      btn.disabled = false;
+    });
+
+    $("reprendre").addEventListener("click", () => {
+      current = { persos: roulette.persos, films: roulette.films, styles: roulette.styles };
+      store.set("duels.current", current);
+      KEYS.forEach(key => {
+        const el = $("w-" + key);
+        el.classList.remove("done");
+        void el.offsetWidth;
+        el.classList.add("done");
+      });
+      afficherTirage();
+    });
+
+    $("l-pseudo").addEventListener("change", e => store.set("roulette.pseudo", e.target.value.trim()));
+    $("lance-copier").addEventListener("click", () => copier($("lance-lien").value, $("lance-copier"), "Copier le lien"));
+
+    $("form-lancer").addEventListener("submit", async e => {
+      e.preventDefault();
+      const pseudo = $("l-pseudo").value.trim();
+      const titre = $("l-titre").value.trim();
+      const lien = $("l-lien").value.trim();
+      if (!tirageValide(current)) return setStatus("l-status", "Fais d'abord un tirage avec « Tirer ! ».", "err");
+      if (!pseudo) { $("l-pseudo").focus(); return setStatus("l-status", "Indique ton pseudo Discord.", "err"); }
+      if (!isSunoLink(lien)) { $("l-lien").focus(); return setStatus("l-status", "Ce lien ne ressemble pas à un lien Suno (https://suno.com/s/… ou https://suno.com/song/…).", "err"); }
+      const btn = $("l-envoi");
+      btn.disabled = true;
+      setStatus("l-status", "Envoi du défi…");
+      try {
+        const data = await appeler({ action: "lancer", pseudo, titre, lien, perso: current.persos, film: current.films, style: current.styles, website: $("l-website").value });
+        store.set("roulette.pseudo", pseudo);
+        mes.unshift({ lien: data.lien, expire: data.expire, persos: current.persos, films: current.films, styles: current.styles });
+        mes = mes.slice(0, MAX_DEFIS);
+        store.set("duels.mes", mes);
+        afficherMesDefis();
+        $("l-lien").value = "";
+        $("l-titre").value = "";
+        setStatus("l-status", "");
+        $("lance-lien").value = data.lien;
+        $("lance-note").textContent = "Ouvert jusqu'au " + dateFr(data.expire) + ". Ton son reste secret jusqu'au premier duel.";
+        $("lance-ok").hidden = false;
+        $("lance-ok").scrollIntoView({ behavior: "smooth", block: "center" });
+      } catch (err) {
+        setStatus("l-status", "Envoi impossible : " + err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("l-pseudo").value = pseudoMemo;
+    afficherTirage();
+    afficherMesDefis();
+  }
+}
+</script>
+</body>
+</html>
