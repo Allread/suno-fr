@@ -14,8 +14,8 @@ const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
 // - Mistral Small, inclus dans le crédit gratuit d'AI Gateway (environ 0,03 centime par chanson) ;
 // - Nemotron et Flint, gratuits (0 $), si le crédit du mois est épuisé.
 // PAROLES_MODELES permet de changer cette liste sans toucher au code.
-const MODELES_DEFAUT = ["mistral/mistral-small", "nvidia/nemotron-3.5-lightning-free@none", "recursive/flint-v1.0@low"];
-const EFFORTS = new Set(["none", "minimal", "low", "medium", "high"]);
+const MODELES_DEFAUT = ["mistral/mistral-large-3@off", "mistral/mistral-large-3@none", "mistral/mistral-small", "nvidia/nemotron-3.5-lightning-free@none", "recursive/flint-v1.0@low"];
+const EFFORTS = new Set(["off", "none", "minimal", "low", "medium", "high"]);   // « off » : réflexion désactivée
 function lireModele(entree) {
   const [id, effort] = String(entree).trim().split("@");
   return { id, effort: EFFORTS.has(effort) ? effort : null };
@@ -240,9 +240,9 @@ async function appelerModele({ id, effort }, messages, jeton, delai) {
       body: JSON.stringify({
         model: id,
         messages,
-        max_tokens: effort && effort !== "none" ? 5000 : 2000,   // la réflexion compte dans ce plafond
+        max_tokens: effort && effort !== "none" && effort !== "off" ? 5000 : 2000,   // la réflexion compte dans ce plafond
         temperature: 0.8,
-        ...(effort ? { reasoning: { effort, exclude: true } } : {})
+        ...(effort === "off" ? { reasoning: { enabled: false } } : effort ? { reasoning: { effort, exclude: true } } : {})
       })
     });
     const corps = await r.json().catch(() => null);
