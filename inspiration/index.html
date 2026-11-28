@@ -117,8 +117,8 @@
           <button type="button" data-langue="en" aria-pressed="false">Anglais</button>
         </div>
       </fieldset>
-      <label class="champ">Ton idée <small>Facultatif : un sujet, une envie, ou une description du morceau s'il est peu connu</small>
-        <textarea id="note" maxlength="300" rows="3" placeholder="ex. parler d'un départ en train au petit matin"></textarea>
+      <label class="champ">Description ou idée <small>Facultatif : décris le morceau (genre, époque, instruments, ambiance) pour un résultat plus fidèle, et/ou donne un sujet</small>
+        <textarea id="note" maxlength="300" rows="3" placeholder="ex. rock acoustique des années 90 avec un violon nerveux ; parler d'un départ en train"></textarea>
       </label>
       <input type="text" name="website" id="website" class="pot" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="actions">
@@ -126,6 +126,7 @@
         <span class="quota" id="quota"></span>
       </div>
       <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      <p class="note">L'IA connaît surtout les morceaux très connus, et même là elle peut se tromper : une courte description l'aide beaucoup. La ligne « Référence » du résultat montre ce qu'elle en a compris.</p>
       <p class="note">D'après le conducteur « Music Reference Transformer » (@conducteur_suno_03).</p>
     </form>
 

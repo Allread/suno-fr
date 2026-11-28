@@ -7,7 +7,9 @@
 
 const { nombre, nettoyerTexte, ipDe, jetonIA, lireCorps, creerLimiteur, essayerModeles, messageEchec, nettoyerTitre } = require("./_ia.js");
 
-const MODELES_DEFAUT = ["mistral/mistral-small", "nvidia/nemotron-3.5-lightning-free@none"];
+// Mistral Small : rapide et bon en français. Qwen 3.7 Flash suit très bien le conducteur mais réfléchit
+// longtemps : il sert de secours avec une réflexion courte. Nemotron (gratuit) en dernier recours.
+const MODELES_DEFAUT = ["mistral/mistral-small", "alibaba/qwen3.7-flash@low", "nvidia/nemotron-3.5-lightning-free@none"];
 
 const limiteur = creerLimiteur({
   parHeure: nombre(process.env.INSPIRATION_PAR_HEURE, 4),
@@ -30,9 +32,8 @@ PRIORITÉS, dans cet ordre
 1. sens et vérité émotionnelle  2. expression humaine naturelle  3. identité musicale  4. groove et interprétation  5. mémorisation et impact  6. originalité  7. optimisation technique du prompt.
 La complexité n'est pas une qualité en soi : chaque choix sert la chanson.
 
-SI TU NE CONNAIS PAS LA RÉFÉRENCE
-N'invente jamais ses caractéristiques. Si tu ne la connais pas avec certitude et que la note de l'utilisateur ne la décrit pas, réponds uniquement : INCONNU
-Si la note la décrit, appuie-toi sur cette description.
+CE QUE TU SAIS DE LA RÉFÉRENCE
+Si la note de l'utilisateur décrit le morceau, cette description passe avant tes souvenirs. Si tu connais mal le morceau, n'invente pas de détails précis (instruments, tempo, anecdotes) : reste sur ce que le titre, l'artiste et la note laissent deviner, et dis-le franchement dans la ligne « Référence » de DIRECTION.
 
 ANALYSE (dans ta tête, puis résume-la dans DIRECTION)
 - Genre et identité : genres principal et secondaires, comment ils interagissent, époque, scène, caractère.
@@ -62,6 +63,7 @@ Choisie selon la direction artistique, jouée par des humains : interactions, nu
 FORMAT DE RÉPONSE, exactement ces cinq rubriques dans cet ordre, sans Markdown ni commentaire :
 TITRE: <titre original, différent de celui de la référence>
 DIRECTION:
+- Référence : <ce que tu retiens du morceau en une phrase, sans le nommer (dis « le morceau »), ou « je le connais mal, je m'appuie sur ta description »>
 - Identité : <genres, époque, caractère, en une ou deux phrases>
 - ADN gardé → réinventé : <les un ou deux principes repris et comment tu les transformes>
 - Voix : <caractère vocal et phrasé>
@@ -149,11 +151,15 @@ function lireReponse(contenu, { chanson, artiste }) {
   if (/^\W*INCONNU\W*$/i.test(brut) || (/^\W*INCONNU\b/i.test(brut) && !/STYLE\s*:/i.test(brut))) return { refus: "inconnu" };
   const r = lireRubriques(brut);
   const noms = [chanson, artiste].filter(n => n && n.length >= 3);
-  const net = t => sansNoms(t, noms);
+  // Après retrait d'un nom : guillemets vides, « de — » orphelins et espaces doubles disparaissent.
+  const net = t => sansNoms(t, noms).split("\n").map(l => l
+    .replace(/["«“]\s*["»”]/g, "").replace(/:\s*(?:de|by|par)?\s*[—–-]\s*/g, " : ").replace(/[ \t]{2,}/g, " ")).join("\n");
+  // Italique ou gras Markdown autour d'une ligne entière.
+  const sansEtoiles = l => l.replace(/^[*_]+\s*(.*?)\s*[*_]+$/, "$1").replace(/^[*_]\s+/, "");
 
   const style = motsCles(net(r.STYLE), 1000);
   const exclure = motsCles(net(r.EXCLURE), 1000);
-  const direction = net(r.DIRECTION).split("\n").map(l => l.trim()).filter(Boolean).join("\n").slice(0, 1500);
+  const direction = net(r.DIRECTION).split("\n").map(l => sansEtoiles(l.trim()).replace(/\*+/g, "")).filter(Boolean).join("\n").slice(0, 1500);
 
   // Paroles : lignes nettoyées ; une ligne qui reprend le titre de la référence (souvent le hook)
   // est retirée pour ne pas réutiliser une phrase reconnaissable.
@@ -161,8 +167,11 @@ function lireReponse(contenu, { chanson, artiste }) {
   const reprendTitre = l => titreRef.split(" ").length >= 2 && sansAccents(l).replace(/[^\p{L}\p{N}]+/gu, " ").includes(titreRef);
   const lignes = [];
   for (const brute of r.PAROLES.split("\n")) {
-    const l = brute.replace(/\s+/g, " ").trim();
+    const l = sansEtoiles(brute.replace(/\s+/g, " ").trim());
     if (reprendTitre(l)) continue;
+    // Une ligne entière entre parenthèses est chantée en chœur par Suno : on garde les chœurs courts
+    // (« (encore) », « (ooh ooh) ») mais on retire les indications de jeu (« (guitare seule, cajón léger) »).
+    if (/^\(.*\)$/.test(l) && (l.split(/\s+/).length > 3 || l.includes(","))) continue;
     const propre = net(l).replace(/\s+/g, " ").trim();
     if (l && !propre) continue;                        // ligne qui ne contenait qu'un nom interdit
     lignes.push(propre);
@@ -219,7 +228,7 @@ async function handler(req, res) {
 
   place.rembourser();
   if (essai.refus === "inconnu") {
-    return echec(422, "L'IA ne connaît pas assez ce morceau. Ajoute l'artiste, ou décris-le en quelques mots dans « Ton idée » (genre, époque, ambiance).", { inconnu: true });
+    return echec(422, "L'IA ne connaît pas assez ce morceau. Ajoute l'artiste, ou décris-le en quelques mots dans « Description ou idée » (genre, époque, ambiance).", { inconnu: true });
   }
   const [code, message] = messageEchec(essai, "ta chanson");
   return echec(code, message);
