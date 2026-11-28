@@ -8,15 +8,17 @@
 
 const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
 
-// Modèles essayés dans l'ordre, au format « modèle@effort de réflexion ». Si l'un est
-// refusé, saturé ou ne rend rien, on passe au suivant. Par défaut : des modèles de
-// l'offre gratuite d'AI Gateway (les modèles payants y sont refusés). Avec des crédits
-// achetés, PAROLES_MODELES permet d'en mettre d'autres, ex. « google/gemini-3.8-flash@low ».
-const MODELES_DEFAUT = ["nvidia/nemotron-3.5-lightning-free@none", "nvidia/nemotron-3.5-lightning-free@none", "recursive/flint-v1.0@low"];
+// Modèles essayés dans l'ordre, au format « modèle » ou « modèle@effort de réflexion »
+// (seulement pour les modèles qui réfléchissent). Si l'un est refusé, saturé ou ne rend
+// rien, on passe au suivant. Par défaut :
+// - Mistral Small, inclus dans le crédit gratuit d'AI Gateway (environ 0,03 centime par chanson) ;
+// - Nemotron et Flint, gratuits (0 $), si le crédit du mois est épuisé.
+// PAROLES_MODELES permet de changer cette liste sans toucher au code.
+const MODELES_DEFAUT = ["mistral/mistral-small", "nvidia/nemotron-3.5-lightning-free@none", "recursive/flint-v1.0@low"];
 const EFFORTS = new Set(["none", "minimal", "low", "medium", "high"]);
 function lireModele(entree) {
   const [id, effort] = String(entree).trim().split("@");
-  return { id, effort: EFFORTS.has(effort) ? effort : "low" };
+  return { id, effort: EFFORTS.has(effort) ? effort : null };
 }
 
 const nombre = (v, d) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
@@ -238,9 +240,9 @@ async function appelerModele({ id, effort }, messages, jeton, delai) {
       body: JSON.stringify({
         model: id,
         messages,
-        max_tokens: effort === "none" ? 2000 : 5000,      // la réflexion compte dans ce plafond
+        max_tokens: effort && effort !== "none" ? 5000 : 2000,   // la réflexion compte dans ce plafond
         temperature: 0.8,
-        reasoning: { effort, exclude: true }
+        ...(effort ? { reasoning: { effort, exclude: true } } : {})
       })
     });
     const corps = await r.json().catch(() => null);
@@ -324,7 +326,7 @@ async function handler(req, res) {
       const paroles = assembler(analyse, trouvees) || "";
       const u = (corps && corps.usage) || {};
       // Journal sans contenu : modèle, durée, fin et nombre de jetons, pour régler les réglages.
-      console.log("paroles", modele.id + "@" + modele.effort, (Date.now() - debut) + " ms", choix && choix.finish_reason,
+      console.log("paroles", modele.id + (modele.effort ? "@" + modele.effort : ""), (Date.now() - debut) + " ms", choix && choix.finish_reason,
         "sortie " + (u.completion_tokens || 0), "réflexion " + ((u.completion_tokens_details || {}).reasoning_tokens || 0), "parties " + Object.keys(trouvees).length + "/" + analyse.parties.length, paroles ? "assemblé" : "incomplet");
       if (!paroles) { dernier = 502; continue; }
       return repondre(200, {
@@ -334,7 +336,7 @@ async function handler(req, res) {
       });
     }
     const detail = corps && corps.error ? JSON.stringify(corps.error).slice(0, 300) : "";
-    console.error("AI Gateway a refusé", modele.id + "@" + modele.effort, statut, (Date.now() - debut) + " ms", detail);
+    console.error("AI Gateway a refusé", modele.id + (modele.effort ? "@" + modele.effort : ""), statut, (Date.now() - debut) + " ms", detail);
     if (statut === 401) break;      // jeton refusé : inutile d'essayer un autre modèle
     if (statut === 403 && /credit card/i.test(detail)) { pasActive = true; break; }   // crédit gratuit pas encore débloqué
   }
