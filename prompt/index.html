@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générateur de prompts Suno · Suno France</title>
+<meta name="description" content="Compose ton prompt de style Suno en quelques clics : genre, ambiance, voix, instruments, tempo, production, exclusions et structure des paroles. Gratuit, en français.">
+<meta property="og:title" content="Générateur de prompts Suno · Suno France">
+<meta property="og:description" content="Genre, ambiance, voix, instruments, tempo : compose ton prompt de style Suno en quelques clics et copie-le dans Suno.">
+<meta property="og:url" content="https://suno-fr.vercel.app/prompt/">
+<meta name="theme-color" content="#f3c34a">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+  .page{width:100%; max-width:1100px; margin:0 auto; padding:28px 16px 56px}
+  .intro h1{margin:0 0 6px; font-size:clamp(1.7rem,5vw,2.4rem); line-height:1.1; text-wrap:balance}
+  .intro p{margin:0 0 6px; color:var(--muted); max-width:700px}
+  .intro .tools{display:flex; gap:10px; flex-wrap:wrap; margin:18px 0 6px}
+  .intro .jump{display:none}
+
+  .layout{display:grid; gap:24px; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); align-items:start; margin-top:18px}
+
+  .group{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:14px}
+  .group h2{margin:0 0 4px; font-size:1.05rem; color:var(--gold)}
+  .group .hint{margin:0 0 12px; color:var(--muted); font-size:.9rem}
+  .chips{display:flex; flex-wrap:wrap; gap:8px}
+  .chip{
+    font:inherit; font-size:.95rem; cursor:pointer; min-height:44px; padding:8px 14px;
+    border-radius:999px; border:1px solid var(--line); background:#0d0a14; color:var(--text);
+  }
+  .chip:hover{border-color:var(--gold)}
+  .chip[aria-pressed=true]{background:var(--gold); color:var(--bg); border-color:var(--gold); font-weight:bold}
+  .chip .n{display:inline-block; margin-left:6px; font-size:.75rem; opacity:.75}
+  .chip:disabled{opacity:.35; cursor:not-allowed}
+  .sub-title{margin:14px 0 8px; font-size:.95rem; color:var(--text)}
+  input[type=text]{
+    font:inherit; font-size:16px; width:100%; min-height:44px; padding:10px 12px; margin-top:12px;
+    border-radius:8px; border:1px solid var(--line); background:#0d0a14; color:var(--text);
+  }
+  .tempo{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  .tempo input[type=range]{flex:1; min-width:180px; accent-color:var(--gold); min-height:44px}
+  .tempo output{font-size:1.3rem; font-weight:bold; color:var(--gold); min-width:90px; white-space:nowrap}
+  .check{display:inline-flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; color:var(--muted)}
+  select{
+    font:inherit; font-size:16px; min-height:44px; padding:8px 12px; border-radius:8px;
+    border:1px solid var(--line); background:#0d0a14; color:var(--text); width:100%;
+  }
+
+  .result{position:sticky; top:76px}
+  .out{background:var(--panel); border:2px solid var(--gold); border-radius:14px; padding:16px 18px; margin-bottom:14px}
+  .out.ex{border-color:var(--accent)}
+  .out.st{border-color:var(--line)}
+  .out-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px}
+  .out h2{margin:0; font-size:1rem; text-transform:uppercase; letter-spacing:.1em; color:var(--gold)}
+  .out.ex h2{color:#ff8a9a}
+  .out.st h2{color:var(--text)}
+  .where{margin:0 0 10px; font-size:.85rem; color:var(--muted)}
+  .box{
+    margin:0; min-height:56px; padding:12px; border-radius:8px; background:#0d0a14;
+    font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.92rem; line-height:1.5;
+    white-space:pre-wrap; overflow-wrap:anywhere; color:var(--text);
+  }
+  .box.empty{color:var(--muted); font-family:inherit; font-style:italic}
+  .box.long{max-height:260px; overflow:auto}
+  .meter{display:flex; justify-content:space-between; gap:10px; margin-top:8px; font-size:.85rem; color:var(--muted)}
+  .meter .over{color:#ff8a9a; font-weight:bold}
+  .copy{
+    font:inherit; font-size:.9rem; font-weight:bold; cursor:pointer; border:0; border-radius:999px;
+    padding:8px 16px; min-height:40px; background:var(--line); color:var(--text);
+  }
+  .copy:disabled{opacity:.4; cursor:default}
+  .note{margin:10px 0 0; font-size:.9rem; color:var(--muted)}
+  .note b{color:var(--gold); font-weight:normal}
+  .flash{min-height:1.4em; margin:8px 0 0; font-size:.9rem; color:var(--gold)}
+
+  @media (max-width:860px){
+    .layout{grid-template-columns:1fr}
+    .result{position:static}
+    .intro .jump{display:inline-flex}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="in">
+    <a class="brand" href="/" aria-label="Suno France, accueil">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#1f1830" stroke="#f3c34a" stroke-width="2.5"/><g fill="#f3c34a"><rect x="11" y="16" width="3" height="8" rx="1.5"/><rect x="16" y="11" width="3" height="18" rx="1.5"/><rect x="21" y="14" width="3" height="12" rx="1.5"/><rect x="26" y="9" width="3" height="22" rx="1.5"/></g></svg>
+      Suno France
+    </a>
+    <nav class="nav" aria-label="Navigation principale">
+      <a href="/">Accueil</a>
+      <a href="/roulette/">Roulette à Idées</a>
+      <a href="/prompt/" aria-current="page">Générateur de prompts</a>
+      <a class="btn small" href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Rejoindre le Discord</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <section class="intro">
+    <h1>Générateur de prompts Suno</h1>
+    <p>Choisis un genre, une ambiance, une voix et quelques instruments : le prompt de style se compose tout seul. Copie-le ensuite dans Suno, en mode Custom.</p>
+    <p>Les mots du prompt sont en anglais, car Suno les comprend mieux. Tes paroles, elles, peuvent rester en français.</p>
+    <div class="tools">
+      <button class="btn small" type="button" id="random">Surprends-moi</button>
+      <button class="btn small ghost" type="button" id="from-roulette">Reprendre ma roulette</button>
+      <button class="btn small ghost" type="button" id="reset">Tout effacer</button>
+      <a class="btn small ghost jump" href="#resultat">Voir mon prompt</a>
+    </div>
+    <p class="flash" id="flash" role="status"></p>
+  </section>
+
+  <div class="layout">
+    <div class="choices">
+      <section class="group">
+        <h2>Genre</h2>
+        <p class="hint">1 ou 2 genres. Le premier compte le plus, Suno donne plus de poids au début du prompt.</p>
+        <div class="chips" data-group="genres"></div>
+        <input type="text" id="genre-libre" maxlength="120" placeholder="Ou écris ton propre genre (ex. french touch, zouk love…)">
+      </section>
+
+      <section class="group">
+        <h2>Ambiance</h2>
+        <p class="hint">Jusqu'à 3.</p>
+        <div class="chips" data-group="moods"></div>
+      </section>
+
+      <section class="group">
+        <h2>Voix</h2>
+        <div class="chips" data-group="voix"></div>
+        <h3 class="sub-title">Style de chant <span class="hint">(jusqu'à 2)</span></h3>
+        <div class="chips" data-group="chant"></div>
+        <h3 class="sub-title">Langue des paroles</h3>
+        <div class="chips" data-group="langue"></div>
+      </section>
+
+      <section class="group">
+        <h2>Instruments</h2>
+        <p class="hint">Jusqu'à 4. Mieux vaut quelques instruments précis qu'une longue liste.</p>
+        <div class="chips" data-group="instruments"></div>
+      </section>
+
+      <section class="group">
+        <h2>Tempo</h2>
+        <p class="hint">Un chiffre en BPM marche mieux que « rapide » ou « lent ». Il s'ajuste quand tu choisis un genre.</p>
+        <div class="tempo">
+          <input type="range" id="bpm" min="60" max="200" step="1" value="110" aria-label="Tempo en BPM">
+          <output id="bpm-out" for="bpm">110 BPM</output>
+          <label class="check"><input type="checkbox" id="bpm-on" checked> Inclure le tempo</label>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2>Époque et production</h2>
+        <p class="hint">Jusqu'à 3.</p>
+        <div class="chips" data-group="prod"></div>
+        <input type="text" id="libre" maxlength="200" placeholder="Ajout libre, en anglais de préférence (ex. vinyl crackle, stadium chorus)">
+      </section>
+
+      <section class="group">
+        <h2>À exclure</h2>
+        <p class="hint">Facultatif. Garde la liste courte : 2 ou 3 éléments suffisent.</p>
+        <div class="chips" data-group="exclure"></div>
+        <input type="text" id="exclure-libre" maxlength="200" placeholder="Autre chose à éviter (ex. saxophone)">
+      </section>
+
+      <section class="group">
+        <h2>Structure des paroles</h2>
+        <p class="hint">Un plan de chanson avec les balises que Suno reconnaît, à remplir avec tes paroles.</p>
+        <select id="structure" aria-label="Structure des paroles"></select>
+      </section>
+    </div>
+
+    <aside class="result" id="resultat" aria-label="Ton prompt">
+      <section class="out">
+        <div class="out-head">
+          <h2>Style</h2>
+          <button class="copy" type="button" data-copy="style">Copier</button>
+        </div>
+        <p class="where">À coller dans le champ <b>Styles</b>.</p>
+        <p class="box" id="out-style"></p>
+        <div class="meter"><span id="meter-tip"></span><span id="meter">0 / 1000</span></div>
+      </section>
+
+      <section class="out ex" id="out-ex-wrap">
+        <div class="out-head">
+          <h2>À exclure</h2>
+          <button class="copy" type="button" data-copy="exclure">Copier</button>
+        </div>
+        <p class="where">Dans <b>Advanced Options → Exclude</b>.</p>
+        <p class="box" id="out-exclure"></p>
+      </section>
+
+      <section class="out st">
+        <div class="out-head">
+          <h2>Structure</h2>
+          <button class="copy" type="button" data-copy="structure">Copier</button>
+        </div>
+        <p class="where">À coller dans le champ <b>Lyrics</b>, puis remplace les lignes entre parenthèses par tes paroles.</p>
+        <p class="box long" id="out-structure"></p>
+        <p class="note" id="theme" hidden></p>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="in">
+    <span>Suno France · communauté non officielle, non affiliée à Suno, Inc.</span>
+    <nav aria-label="Liens du pied de page">
+      <a href="/">Accueil</a>
+      <a href="/roulette/">Roulette à Idées</a>
+      <a href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+{
+  const DATA = {
+    genres: [
+      ["Pop", "pop", 118], ["Chanson française", "french chanson", 96], ["Pop française", "french pop", 108],
+      ["Rap français", "french rap", 92], ["Trap", "trap", 140], ["Drill", "drill", 142], ["R&B", "r&b", 90],
+      ["Soul", "soul", 96], ["Funk", "funk", 112], ["Disco", "disco", 120], ["House", "house", 124],
+      ["Techno", "techno", 130], ["Drum & bass", "drum and bass", 174], ["Synthwave", "synthwave", 105],
+      ["Lo-fi hip-hop", "lo-fi hip hop", 80], ["Rock", "rock", 120], ["Rock indé", "indie rock", 125],
+      ["Punk rock", "punk rock", 170], ["Metal", "heavy metal", 110], ["Folk", "folk", 100],
+      ["Country", "country", 105], ["Blues", "blues", 80], ["Jazz", "jazz", 120], ["Bossa nova", "bossa nova", 125],
+      ["Reggae", "reggae", 75], ["Afrobeats", "afrobeats", 105], ["Reggaeton", "reggaeton", 95], ["Zouk", "zouk", 90],
+      ["Électro-swing", "electro swing", 125], ["Ambient", "ambient", 70], ["Orchestral / BO de film", "cinematic orchestral", 90],
+      ["Gospel", "gospel", 85], ["K-pop", "k-pop", 120], ["Hyperpop", "hyperpop", 150], ["Celtique", "celtic folk", 110],
+    ],
+    moods: [
+      ["Joyeux", "upbeat"], ["Mélancolique", "melancholic"], ["Énergique", "energetic"], ["Romantique", "romantic"],
+      ["Sombre", "dark"], ["Nostalgique", "nostalgic"], ["Épique", "epic"], ["Rêveur", "dreamy"], ["Calme", "chill"],
+      ["Festif", "party"], ["Mystérieux", "mysterious"], ["Rageur", "aggressive"], ["Inspirant", "uplifting"],
+      ["Intime", "intimate"], ["Sensuel", "sensual"], ["Décalé", "playful"],
+    ],
+    voix: [
+      ["Voix féminine", "female vocals"], ["Voix masculine", "male vocals"], ["Duo homme / femme", "male and female duet"],
+      ["Chœur", "choir vocals"], ["Instrumental", "instrumental, no vocals"],
+    ],
+    chant: [
+      ["Douce et soufflée", "soft breathy vocals"], ["Puissante", "powerful belting vocals"], ["Éraillée", "raspy vocals"],
+      ["Grave", "deep low vocals"], ["Falsetto", "falsetto"], ["Rappée", "rap delivery"], ["Chuchotée", "whispered vocals"],
+      ["Autotune", "auto-tuned vocals"], ["Harmonies", "layered harmonies"],
+    ],
+    langue: [["Français", "sung in french"], ["Anglais", "sung in english"]],
+    instruments: [
+      ["Piano", "piano"], ["Guitare acoustique", "acoustic guitar"], ["Guitare électrique", "electric guitar"],
+      ["Guitares saturées", "distorted guitars"], ["Basse", "bass guitar"], ["Basse synthé", "synth bass"], ["808", "808 bass"],
+      ["Batterie live", "live drums"], ["Boîte à rythmes", "drum machine"], ["Synthés", "synthesizers"],
+      ["Nappes de synthé", "lush synth pads"], ["Cordes", "string section"], ["Violon", "violin"], ["Violoncelle", "cello"],
+      ["Cuivres", "brass section"], ["Saxophone", "saxophone"], ["Trompette", "trumpet"], ["Accordéon", "accordion"],
+      ["Orgue", "hammond organ"], ["Ukulélé", "ukulele"], ["Flûte", "flute"], ["Harpe", "harp"], ["Banjo", "banjo"],
+      ["Percussions", "hand percussion"],
+    ],
+    prod: [
+      ["Années 60", "60s"], ["Années 70", "70s"], ["Années 80", "80s"], ["Années 90", "90s"], ["Années 2000", "2000s"],
+      ["Moderne et soignée", "polished modern production"], ["Lo-fi", "lo-fi texture"], ["Live", "live recording"],
+      ["Analogique chaleureux", "warm analog production"], ["Brut", "raw gritty production"],
+      ["Grande réverbe", "spacious reverb"], ["Cinématique", "cinematic"], ["Minimaliste", "minimal arrangement"],
+      ["Montée en puissance", "building intensity"],
+    ],
+    exclure: [
+      ["Batterie", "drums"], ["Guitare électrique", "electric guitar"], ["Solo de guitare", "guitar solo"],
+      ["Chœurs", "backing vocals"], ["Autotune", "autotune"], ["Synthés EDM", "bright edm synths"],
+      ["Voix masculine", "male vocals"], ["Voix féminine", "female vocals"], ["Piano", "piano"], ["Rap", "rap"],
+    ],
+  };
+  const LIMITES = { genres: 2, moods: 3, voix: 1, chant: 2, langue: 1, instruments: 4, prod: 3, exclure: 6 };
+  const STRUCTURES = [
+    ["classique", "Classique (couplets, pré-refrain, refrain, pont)",
+      ["Intro", "Verse 1", "Pre-Chorus", "Chorus", "Verse 2", "Pre-Chorus", "Chorus", "Bridge", "Final Chorus", "Outro"]],
+    ["refrain", "Refrain d'abord (accroche rapide)",
+      ["Intro", "Chorus", "Verse 1", "Chorus", "Verse 2", "Chorus", "Outro"]],
+    ["recit", "Récit (l'histoire avant le refrain)",
+      ["Intro", "Verse 1", "Verse 2", "Chorus", "Verse 3", "Bridge", "Final Chorus", "Outro"]],
+    ["electro", "Électro (montée et drop)",
+      ["Intro", "Verse", "Build", "Drop", "Break", "Build", "Drop", "Outro"]],
+    ["instrumental", "Instrumental (sans paroles)",
+      ["Intro", "Instrumental", "Break", "Instrumental", "Outro"]],
+  ];
+  const SANS_PAROLES = new Set(["Intro", "Outro", "Instrumental", "Break", "Build", "Drop"]);
+  const MAX_STYLE = 1000;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const rnd = a => a[Math.floor(Math.random() * a.length)];
+  const melange = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const VIDE = () => ({
+    genres: [], moods: [], voix: [], chant: [], langue: ["sung in french"], instruments: [], prod: [], exclure: [],
+    genreLibre: "", libre: "", exclureLibre: "", bpm: 110, bpmOn: true, bpmTouche: false, structure: "classique", theme: ""
+  });
+  let etat = Object.assign(VIDE(), store.get("prompt.etat", {}));
+  const instrumental = () => etat.voix[0] === "instrumental, no vocals";
+  const genreBpm = en => (DATA.genres.find(g => g[1] === en) || [])[2];
+
+  // ----- Rendu des puces -----
+  document.querySelectorAll(".chips").forEach(box => {
+    const g = box.dataset.group;
+    box.innerHTML = DATA[g].map(([fr, en]) =>
+      '<button type="button" class="chip" aria-pressed="false" data-en="' + esc(en) + '">' + esc(fr) + '</button>').join("");
+  });
+  $("structure").innerHTML = STRUCTURES.map(([id, label]) => '<option value="' + id + '">' + esc(label) + '</option>').join("");
+
+  function flash(msg) {
+    $("flash").textContent = msg;
+    clearTimeout(flash.t);
+    flash.t = setTimeout(() => ($("flash").textContent = ""), 3500);
+  }
+
+  // ----- Calcul des sorties -----
+  function styleTexte() {
+    const parts = [];
+    if (etat.genreLibre.trim()) parts.push(etat.genreLibre.trim());
+    parts.push(...etat.genres, ...etat.moods, ...etat.voix);
+    if (!instrumental()) parts.push(...etat.chant, ...etat.langue);
+    parts.push(...etat.instruments, ...etat.prod);
+    if (etat.bpmOn) parts.push(etat.bpm + " BPM");
+    if (etat.libre.trim()) parts.push(etat.libre.trim());
+    const vus = new Set();
+    return parts.filter(p => { const k = p.toLowerCase(); if (vus.has(k)) return false; vus.add(k); return true; }).join(", ");
+  }
+  function exclureTexte() {
+    const parts = [...etat.exclure];
+    if (etat.exclureLibre.trim()) parts.push(etat.exclureLibre.trim());
+    return parts.join(", ");
+  }
+  function structureTexte() {
+    const s = STRUCTURES.find(x => x[0] === etat.structure) || STRUCTURES[0];
+    return s[2].map(tag => {
+      if (SANS_PAROLES.has(tag)) return "[" + tag + "]";
+      const ligne = /Chorus/.test(tag) ? "(ton refrain)" : "(tes paroles)";
+      return "[" + tag + "]\n" + ligne + "\n" + ligne;
+    }).join("\n\n");
+  }
+
+  function setBox(id, texte, vide) {
+    const el = $(id);
+    el.textContent = texte || vide;
+    el.classList.toggle("empty", !texte);
+  }
+
+  // ----- Rendu général -----
+  function rendre() {
+    document.querySelectorAll(".chips").forEach(box => {
+      const g = box.dataset.group;
+      const choisis = etat[g];
+      box.querySelectorAll(".chip").forEach(b => {
+        const i = choisis.indexOf(b.dataset.en);
+        b.setAttribute("aria-pressed", i >= 0 ? "true" : "false");
+        b.querySelector(".n")?.remove();
+        if (g === "genres" && i >= 0 && choisis.length > 1) b.insertAdjacentHTML("beforeend", '<span class="n">' + (i + 1) + '</span>');
+        if (g === "chant" || g === "langue") b.disabled = instrumental();
+      });
+    });
+    $("genre-libre").value = etat.genreLibre;
+    $("libre").value = etat.libre;
+    $("exclure-libre").value = etat.exclureLibre;
+    $("bpm").value = etat.bpm;
+    $("bpm-out").textContent = etat.bpm + " BPM";
+    $("bpm-on").checked = etat.bpmOn;
+    $("structure").value = etat.structure;
+
+    const style = etat.genres.length || etat.genreLibre.trim() ? styleTexte() : "";
+    setBox("out-style", style, "Choisis au moins un genre pour commencer.");
+    const n = style.length;
+    $("meter").textContent = n + " / " + MAX_STYLE;
+    $("meter").className = n > MAX_STYLE ? "over" : "";
+    $("meter-tip").textContent = n > MAX_STYLE ? "Suno coupera tout ce qui dépasse."
+      : n > 300 ? "Un prompt court et précis marche souvent mieux." : "";
+
+    const ex = exclureTexte();
+    setBox("out-exclure", ex, "Rien à exclure pour l'instant.");
+    setBox("out-structure", structureTexte(), "");
+
+    $("theme").hidden = !etat.theme;
+    $("theme").innerHTML = etat.theme ? "<b>Thème de ton tirage :</b> " : "";
+    if (etat.theme) $("theme").append(etat.theme + ". À glisser dans tes paroles !");
+
+    document.querySelector('[data-copy="style"]').disabled = !style;
+    document.querySelector('[data-copy="exclure"]').disabled = !ex;
+    store.set("prompt.etat", etat);
+  }
+
+  // ----- Interactions -----
+  document.querySelector(".choices").addEventListener("click", e => {
+    const b = e.target.closest(".chip");
+    if (!b || b.disabled) return;
+    const g = b.closest(".chips").dataset.group;
+    const en = b.dataset.en;
+    const liste = etat[g];
+    const i = liste.indexOf(en);
+    if (i >= 0) {
+      if (g === "langue" || g === "voix") liste.length = 0; else liste.splice(i, 1);
+    } else {
+      if (LIMITES[g] === 1) liste.length = 0;
+      liste.push(en);
+      if (liste.length > LIMITES[g]) {
+        const retire = liste.shift();
+        flash("Maximum " + LIMITES[g] + " ici : « " + DATA[g].find(x => x[1] === retire)[0] + " » a été retiré.");
+      }
+      if (g === "genres" && liste.length === 1 && !etat.bpmTouche && genreBpm(en)) etat.bpm = genreBpm(en);
+      if (g === "voix") {
+        if (instrumental()) etat.structure = "instrumental";
+        else if (etat.structure === "instrumental") etat.structure = "classique";
+      }
+    }
+    rendre();
+  });
+
+  [["genre-libre", "genreLibre"], ["libre", "libre"], ["exclure-libre", "exclureLibre"]].forEach(([id, cle]) => {
+    $(id).addEventListener("input", e => { etat[cle] = e.target.value; rendre(); });
+  });
+  $("bpm").addEventListener("input", e => { etat.bpm = Number(e.target.value); etat.bpmTouche = true; rendre(); });
+  $("bpm-on").addEventListener("change", e => { etat.bpmOn = e.target.checked; rendre(); });
+  $("structure").addEventListener("change", e => { etat.structure = e.target.value; rendre(); });
+
+  $("reset").addEventListener("click", () => { etat = VIDE(); rendre(); flash("C'est reparti de zéro."); });
+
+  $("random").addEventListener("click", () => {
+    const g = rnd(DATA.genres);
+    const e = VIDE();
+    e.genres = Math.random() < 0.3 ? [g[1], rnd(DATA.genres.filter(x => x !== g))[1]] : [g[1]];
+    e.moods = melange(DATA.moods).slice(0, 2).map(x => x[1]);
+    e.voix = [Math.random() < 0.12 ? "instrumental, no vocals" : rnd(DATA.voix.slice(0, 4))[1]];
+    e.chant = [rnd(DATA.chant)[1]];
+    e.instruments = melange(DATA.instruments).slice(0, 3).map(x => x[1]);
+    e.prod = melange(DATA.prod).slice(0, Math.random() < 0.5 ? 1 : 2).map(x => x[1]);
+    e.bpm = Math.max(60, Math.min(200, g[2] + Math.round(Math.random() * 16 - 8)));
+    e.structure = e.voix[0] === "instrumental, no vocals" ? "instrumental"
+      : ["house", "techno", "drum and bass"].includes(g[1]) ? "electro" : rnd(["classique", "refrain", "recit"]);
+    etat = e;
+    rendre();
+    flash("Nouveau mélange ! Garde ce qui te plaît et ajuste le reste.");
+  });
+
+  $("from-roulette").addEventListener("click", () => {
+    const t = store.get("roulette.current", null);
+    if (!t || !t.styles) { flash("Fais d'abord un tirage sur la Roulette à Idées."); return; }
+    etat.genreLibre = String(t.styles).replace(/ × /g, ", ");
+    etat.genres = [];
+    etat.theme = t.persos && t.films ? t.persos + " × " + t.films : "";
+    rendre();
+    flash("Style de ta roulette repris : « " + t.styles + " ».");
+  });
+
+  function copier(txt, bouton) {
+    const ok = () => { const l = bouton.textContent; bouton.textContent = "Copié !"; setTimeout(() => (bouton.textContent = l), 1400); };
+    const secours = () => {
+      const ta = document.createElement("textarea");
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); ok(); } catch (e) {}
+      ta.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(secours);
+    else secours();
+  }
+  document.querySelector(".result").addEventListener("click", e => {
+    const b = e.target.closest("[data-copy]");
+    if (!b || b.disabled) return;
+    const quoi = b.dataset.copy;
+    copier(quoi === "style" ? styleTexte() : quoi === "exclure" ? exclureTexte() : structureTexte(), b);
+  });
+
+  rendre();
+}
+</script>
+</body>
+</html>

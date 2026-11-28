@@ -36,6 +36,9 @@
 
   .roulette{display:grid; gap:32px; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); align-items:center}
   .roulette p{color:var(--muted); margin:0 0 22px}
+  .split{display:grid; gap:32px; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); align-items:center}
+  .split p{color:var(--muted); margin:0 0 22px}
+  .demo{margin:0!important; padding:18px; border-radius:12px; background:#0d0a14; border:2px solid var(--gold); color:var(--text)!important; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.95rem; line-height:1.55}
   .mini{display:grid; gap:10px; grid-template-columns:repeat(3,minmax(0,1fr))}
   .mini div{background:var(--panel); border:2px solid var(--gold); border-radius:12px; padding:12px 10px; text-align:center}
   .mini b{display:block; color:var(--gold); font-size:.78rem; text-transform:uppercase; letter-spacing:.12em; margin-bottom:6px}
@@ -50,7 +53,7 @@
   .join{margin-top:28px; text-align:center}
 
   @media (max-width:760px){
-    .roulette{grid-template-columns:1fr}
+    .roulette,.split{grid-template-columns:1fr}
     .wave{height:100px; margin-top:32px}
   }
 </style>
@@ -66,6 +69,7 @@
     <nav class="nav" aria-label="Navigation principale">
       <a href="/" aria-current="page">Accueil</a>
       <a href="/roulette/">Roulette à Idées</a>
+      <a href="/prompt/">Générateur de prompts</a>
       <a class="btn small" href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Rejoindre le Discord</a>
     </nav>
   </div>
@@ -140,7 +144,21 @@
     </div>
   </section>
 
-  <section class="band alt" id="rejoindre">
+  <section class="band alt" id="prompt">
+    <div class="in split">
+      <div>
+        <p class="demo">french pop, nostalgic, dreamy, female vocals, soft breathy vocals, sung in french, piano, lush synth pads, 80s, 108 BPM</p>
+        <p class="mini-note">Exemple de prompt généré</p>
+      </div>
+      <div>
+        <h2>Le générateur de prompts</h2>
+        <p>Genre, ambiance, voix, instruments, tempo : choisis en quelques clics, le générateur écrit le prompt de style en anglais et te propose une structure de paroles prête à remplir. Il peut même reprendre le style de ta dernière roulette.</p>
+        <a class="btn" href="/prompt/">Composer mon prompt</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="rejoindre">
     <div class="in">
       <h2>Nous rejoindre en 3 étapes</h2>
       <p class="lead">L'inscription est gratuite, il suffit d'un compte Discord.</p>
@@ -161,6 +179,7 @@
     <span>Suno France · communauté non officielle, non affiliée à Suno, Inc.</span>
     <nav aria-label="Liens du pied de page">
       <a href="/roulette/">Roulette à Idées</a>
+      <a href="/prompt/">Générateur de prompts</a>
       <a href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Discord</a>
     </nav>
   </div>
