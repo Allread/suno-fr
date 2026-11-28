@@ -42,6 +42,7 @@ a{color:var(--gold)}
 .site-footer a{color:var(--muted)}
 
 .nav-short{display:none}
+.join{gap:0}
 
 /* Mobile : en-tête compact, non collant */
 @media (max-width:700px){
