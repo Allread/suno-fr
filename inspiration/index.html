@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspiration · Suno France</title>
+<meta name="description" content="Pars d'une chanson que tu aimes : l'IA en dégage l'esprit (énergie, groove, texture, émotion) et compose une chanson originale pour Suno, style et paroles compris.">
+<meta property="og:title" content="Inspiration · Suno France">
+<meta property="og:description" content="Une chanson que tu aimes devient le point de départ d'un morceau 100 % original pour Suno.">
+<meta property="og:url" content="https://suno-fr.vercel.app/inspiration/">
+<meta name="theme-color" content="#f3c34a">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+  .page{width:100%; max-width:1100px; margin:0 auto; padding:24px 16px 56px}
+  .intro h1{margin:0 0 6px; font-size:clamp(1.6rem,5vw,2.3rem); line-height:1.1; text-wrap:balance}
+  .intro p{margin:0 0 22px; color:var(--muted); max-width:700px}
+
+  .insp{display:grid; gap:24px; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); align-items:start}
+  .carte{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 20px}
+  .carte + .carte{margin-top:0}
+  .champ{display:flex; flex-direction:column; gap:6px; font-size:.95rem; color:var(--text); margin-bottom:14px}
+  .champ small{color:var(--muted); font-size:.85rem}
+  input[type=text], textarea{
+    font:inherit; font-size:16px; width:100%; min-height:44px; padding:9px 12px;
+    border-radius:8px; border:1px solid var(--line); background:#0d0a14; color:var(--text);
+  }
+  textarea{line-height:1.5; resize:vertical}
+  input[type=text]:focus, textarea:focus{border-color:var(--gold); outline:none}
+  fieldset{border:0; margin:0 0 14px; padding:0}
+  legend{font-size:.95rem; margin-bottom:6px; padding:0}
+  .bascule{display:inline-flex; border:1px solid var(--line); border-radius:999px; padding:3px; background:#0d0a14}
+  .bascule button{font:inherit; font-size:.92rem; border:0; background:none; color:var(--muted); padding:7px 16px; min-height:38px; border-radius:999px; cursor:pointer}
+  .bascule button[aria-pressed=true]{background:var(--gold); color:var(--bg); font-weight:bold}
+  .pot{position:absolute; left:-9999px; width:1px; height:1px; opacity:0}
+  .actions{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:4px}
+  .btn:disabled{opacity:.55; cursor:not-allowed; transform:none; box-shadow:0 4px 0 var(--accent-dark)}
+  .quota{font-size:.88rem; color:var(--muted)}
+  .msg{margin:12px 0 0; font-size:.93rem; color:var(--gold)}
+  .msg:empty{display:none}
+  .msg.err{color:#ff8a9a}
+  .note{margin:12px 0 0; font-size:.86rem; color:var(--muted)}
+
+  .comment h2{margin:0 0 10px; font-size:1.1rem; color:var(--gold)}
+  .comment ol{margin:0; padding:0; list-style:none; display:grid; gap:12px; counter-reset:e}
+  .comment li{counter-increment:e; position:relative; padding-left:44px}
+  .comment li::before{content:counter(e); position:absolute; left:0; top:0; width:30px; height:30px; border-radius:50%; background:var(--gold); color:var(--bg); font-weight:bold; display:flex; align-items:center; justify-content:center}
+  .comment b{display:block}
+  .comment span{color:var(--muted); font-size:.93rem}
+
+  .resultat{background:var(--panel); border:2px solid var(--gold); border-radius:16px; padding:16px 18px}
+  .res-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px}
+  .res-head h2{margin:0; font-size:1.25rem; color:var(--gold)}
+  .res-head small{display:block; font-size:.82rem; color:var(--muted); font-weight:normal}
+  .res-actions{display:flex; gap:6px; flex-wrap:wrap}
+  .copy{font:inherit; font-size:.85rem; font-weight:bold; cursor:pointer; border:0; border-radius:999px; padding:7px 14px; min-height:36px; background:var(--line); color:var(--text)}
+  .copy.gold{background:var(--gold); color:var(--bg)}
+  .direction{margin:0 0 14px; border:1px dashed var(--line); border-radius:12px}
+  .direction > summary{cursor:pointer; padding:10px 14px; color:var(--gold); font-weight:bold; min-height:44px; list-style:none}
+  .direction > summary::-webkit-details-marker{display:none}
+  .direction > summary::before{content:"+ "}
+  .direction[open] > summary::before{content:"− "}
+  .direction ul{margin:0; padding:0 14px 12px 32px; display:grid; gap:6px}
+  .direction li{font-size:.93rem; color:var(--muted)}
+  .direction li b{color:var(--text); font-weight:normal}
+  .out + .out{margin-top:14px}
+  .out-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:6px}
+  .out h3{margin:0; font-size:.98rem}
+  .out h3 small{font-weight:normal; color:var(--muted); font-size:.82rem}
+  .box{margin:0; padding:11px 12px; border-radius:8px; background:#0d0a14; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.88rem; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--text)}
+  .meter{margin-top:4px; font-size:.8rem; color:var(--muted); text-align:right}
+  .resultat textarea{min-height:320px; font-size:16px}
+  .outils{display:flex; gap:6px; flex-wrap:wrap; margin-top:10px}
+
+  @media (max-width:860px){
+    .insp{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="in">
+    <a class="brand" href="/" aria-label="Suno France, accueil">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#1f1830" stroke="#f3c34a" stroke-width="2.5"/><g fill="#f3c34a"><rect x="11" y="16" width="3" height="8" rx="1.5"/><rect x="16" y="11" width="3" height="18" rx="1.5"/><rect x="21" y="14" width="3" height="12" rx="1.5"/><rect x="26" y="9" width="3" height="22" rx="1.5"/></g></svg>
+      Suno France
+    </a>
+    <nav class="nav" aria-label="Navigation principale">
+      <a href="/">Accueil</a>
+      <a href="/roulette/">Roulette<span class="nav-long">&nbsp;à Idées</span></a>
+      <a href="/prompt/"><span class="nav-long">Générateur de prompts</span><span class="nav-short">Prompts</span></a>
+      <a href="/inspiration/" aria-current="page">Inspiration</a>
+    </nav>
+    <a class="btn small join" href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener"><span class="nav-long">Rejoindre le&nbsp;</span>Discord</a>
+  </div>
+</header>
+
+<main class="page">
+  <section class="intro">
+    <h1>Pars d'une chanson que tu aimes</h1>
+    <p>Donne le titre d'un morceau : l'IA en dégage l'esprit (énergie, groove, texture, émotion) puis compose une chanson originale dans la même veine, prête à coller dans Suno. Rien n'est copié : ni paroles, ni mélodie, ni nom d'artiste.</p>
+  </section>
+
+  <div class="insp">
+    <form class="carte" id="form" novalidate>
+      <label class="champ">Chanson de référence
+        <input type="text" id="chanson" maxlength="120" required autocomplete="off" placeholder="Le titre d'un morceau que tu adores">
+      </label>
+      <label class="champ">Artiste <small>Facultatif, aide l'IA à trouver le bon morceau</small>
+        <input type="text" id="artiste" maxlength="80" autocomplete="off">
+      </label>
+      <fieldset>
+        <legend>Langue des paroles</legend>
+        <div class="bascule" id="langue">
+          <button type="button" data-langue="fr" aria-pressed="true">Français</button>
+          <button type="button" data-langue="en" aria-pressed="false">Anglais</button>
+        </div>
+      </fieldset>
+      <label class="champ">Ton idée <small>Facultatif : un sujet, une envie, ou une description du morceau s'il est peu connu</small>
+        <textarea id="note" maxlength="300" rows="3" placeholder="ex. parler d'un départ en train au petit matin"></textarea>
+      </label>
+      <input type="text" name="website" id="website" class="pot" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="actions">
+        <button class="btn" type="submit" id="creer">Créer ma chanson</button>
+        <span class="quota" id="quota"></span>
+      </div>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      <p class="note">D'après le conducteur « Music Reference Transformer » (@conducteur_suno_03).</p>
+    </form>
+
+    <div>
+      <section class="carte comment" id="comment">
+        <h2>Comment ça marche</h2>
+        <ol>
+          <li><b>L'analyse</b><span>Genre, texture, groove, voix, architecture : l'IA cherche pourquoi le morceau fonctionne.</span></li>
+          <li><b>L'ADN</b><span>Elle garde un ou deux principes qui font son identité, et réinvente leur forme.</span></li>
+          <li><b>La création</b><span>Un nouveau sujet, un nouveau hook, des paroles naturelles : tu repars avec le titre, le style, les exclusions et les paroles.</span></li>
+        </ol>
+      </section>
+
+      <section class="resultat" id="resultat" hidden aria-labelledby="r-titre">
+        <div class="res-head">
+          <h2 id="r-titre"></h2>
+          <div class="res-actions">
+            <button class="copy" type="button" id="copier-titre">Copier le titre</button>
+            <button class="copy gold" type="button" id="tout">Tout copier</button>
+          </div>
+        </div>
+        <details class="direction" open>
+          <summary>Direction artistique</summary>
+          <ul id="r-direction"></ul>
+        </details>
+        <section class="out">
+          <div class="out-head"><h3>Style <small>→ champ Styles</small></h3><button class="copy" type="button" data-copy="style">Copier</button></div>
+          <p class="box" id="r-style"></p>
+          <div class="meter" id="r-style-n"></div>
+        </section>
+        <section class="out" id="r-exclure-wrap">
+          <div class="out-head"><h3>À exclure <small>→ Exclude, dans les options avancées</small></h3><button class="copy" type="button" data-copy="exclure">Copier</button></div>
+          <p class="box" id="r-exclure"></p>
+        </section>
+        <section class="out">
+          <div class="out-head"><h3>Paroles <small>→ champ Lyrics, modifiables ici</small></h3><button class="copy gold" type="button" data-copy="paroles">Copier</button></div>
+          <textarea id="r-paroles" spellcheck="false" aria-label="Paroles, modifiables"></textarea>
+        </section>
+        <div class="outils"><button class="copy" type="button" id="effacer">Effacer</button></div>
+        <p class="note">Écrit par une IA d'après ce qu'elle sait du morceau : elle peut se tromper sur la référence. Relis, adapte, fais-la tienne.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="in">
+    <span>Suno France · communauté non officielle, non affiliée à Suno, Inc.</span>
+    <nav aria-label="Liens du pied de page">
+      <a href="/roulette/">Roulette à Idées</a>
+      <a href="/prompt/">Générateur de prompts</a>
+      <a href="/inspiration/">Inspiration</a>
+      <a href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const ECART = 20;
+
+  let form = Object.assign({ chanson: "", artiste: "", note: "", langue: "fr" }, store.get("inspiration.form", {}));
+  if (form.langue !== "en") form.langue = "fr";
+  let res = store.get("inspiration.resultat", null);
+  if (!res || typeof res.paroles !== "string" || typeof res.style !== "string") res = null;
+  let enCours = false, attente = 0, minuteur = null;
+
+  for (const k of ["chanson", "artiste", "note"]) $(k).value = String(form[k] || "").slice(0, Number($(k).maxLength));
+
+  function message(texte, erreur) {
+    $("msg").textContent = texte;
+    $("msg").classList.toggle("err", !!erreur);
+  }
+  function bouton() {
+    const b = $("creer");
+    b.disabled = enCours || attente > 0;
+    b.setAttribute("aria-busy", enCours ? "true" : "false");
+    b.textContent = enCours ? "Composition en cours…" : attente > 0 ? "Patiente " + attente + " s" : res ? "Créer une autre version" : "Créer ma chanson";
+  }
+  function patienter(s) {
+    attente = Math.min(Math.max(1, Math.ceil(s)), 120);
+    clearInterval(minuteur);
+    minuteur = setInterval(() => {
+      attente--;
+      if (attente <= 0) { attente = 0; clearInterval(minuteur); }
+      bouton();
+    }, 1000);
+    bouton();
+  }
+  function quota() {
+    const q = store.get("inspiration.quota", null);
+    $("quota").textContent = q && Date.now() - q.t < 3600 * 1000
+      ? (q.restant ? "Encore " + q.restant + " création" + (q.restant > 1 ? "s" : "") + " cette heure-ci." : "Plus de création possible pour cette heure.")
+      : "";
+  }
+
+  // Direction : une puce par ligne, l'intitulé avant les deux-points en relief (texte seulement, jamais de HTML).
+  function rendreDirection(texte) {
+    const ul = $("r-direction");
+    ul.textContent = "";
+    for (const brute of String(texte || "").split("\n")) {
+      const l = brute.replace(/^[-•*]\s*/, "").trim();
+      if (!l) continue;
+      const li = document.createElement("li");
+      const i = l.indexOf(":");
+      if (i > 0 && i < 40) {
+        const b = document.createElement("b");
+        b.textContent = l.slice(0, i).trim() + " : ";
+        li.append(b, l.slice(i + 1).trim());
+      } else li.textContent = l;
+      ul.append(li);
+    }
+    $("r-direction").closest("details").hidden = !ul.children.length;
+  }
+
+  function rendre() {
+    document.querySelectorAll("#langue button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.langue === form.langue)));
+    $("resultat").hidden = !res;
+    $("comment").hidden = !!res;
+    bouton();
+    quota();
+    if (!res) return;
+    $("r-titre").textContent = res.titre || "Sans titre";
+    if (res.ref) {
+      const s = document.createElement("small");
+      s.textContent = "D'après « " + res.ref + " »";
+      $("r-titre").append(s);
+    }
+    $("copier-titre").hidden = !res.titre;
+    rendreDirection(res.direction);
+    $("r-style").textContent = res.style;
+    $("r-style-n").textContent = res.style.length + " / 1000 caractères";
+    $("r-exclure").textContent = res.exclure || "";
+    $("r-exclure-wrap").hidden = !res.exclure;
+    if (document.activeElement !== $("r-paroles") && $("r-paroles").value !== res.paroles) $("r-paroles").value = res.paroles;
+  }
+
+  function sauverForm() { store.set("inspiration.form", form); }
+  for (const k of ["chanson", "artiste", "note"]) $(k).addEventListener("input", e => { form[k] = e.target.value; sauverForm(); });
+  $("langue").addEventListener("click", e => {
+    const b = e.target.closest("button[data-langue]");
+    if (!b) return;
+    form.langue = b.dataset.langue;
+    sauverForm();
+    rendre();
+  });
+
+  async function creer() {
+    if (enCours || attente > 0) return;
+    const chanson = form.chanson.trim();
+    if (chanson.length < 2) {
+      message("Indique le titre d'une chanson.", true);
+      $("chanson").focus();
+      return;
+    }
+    enCours = true;
+    message("L'IA écoute, analyse et compose… ça peut prendre jusqu'à 30 secondes.", false);
+    bouton();
+    const ctrl = new AbortController();
+    const delai = setTimeout(() => ctrl.abort(), 65000);
+    let r = null, data = null;
+    try {
+      r = await fetch("/api/inspiration", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: ctrl.signal,
+        body: JSON.stringify({ chanson, artiste: form.artiste.trim(), note: form.note.trim(), langue: form.langue, website: $("website").value })
+      });
+      data = await r.json().catch(() => null);
+    } catch (e) { r = null; }
+    clearTimeout(delai);
+    enCours = false;
+    if (data && typeof data.restant === "number") store.set("inspiration.quota", { restant: data.restant, t: Date.now() });
+    if (r && r.ok && data && data.ok && data.paroles && data.style) {
+      const txt = (v, max) => String(v || "").slice(0, max);
+      res = { titre: txt(data.titre, 80), direction: txt(data.direction, 1500), style: txt(data.style, 1000), exclure: txt(data.exclure, 1000), paroles: txt(data.paroles, 5000), ref: chanson.slice(0, 120) };
+      store.set("inspiration.resultat", res);
+      message(data.tronque ? "La fin des paroles a peut-être été coupée : relis la dernière partie." : "Voilà ! Colle le style, les exclusions et les paroles dans Suno, en mode Custom.", false);
+      patienter(ECART);
+      rendre();
+      if (window.matchMedia("(max-width: 860px)").matches) $("resultat").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    message(data && data.error ? data.error
+      : r ? "Le serveur a répondu avec une erreur (" + r.status + "). Réessaie dans un instant."
+      : "Pas de réponse du serveur. Vérifie ta connexion et réessaie.", true);
+    if (data && data.attente) patienter(data.attente);
+    if (data && data.inconnu) $(form.artiste.trim() ? "note" : "artiste").focus();
+    rendre();
+  }
+  $("form").addEventListener("submit", e => { e.preventDefault(); creer(); });
+
+  async function copier(texte, bouton) {
+    if (!texte) return;
+    try { await navigator.clipboard.writeText(texte); }
+    catch (e) {
+      const t = document.createElement("textarea");
+      t.value = texte; document.body.append(t); t.select();
+      try { document.execCommand("copy"); } catch (e2) {}
+      t.remove();
+    }
+    if (bouton) {
+      const avant = bouton.textContent;
+      bouton.textContent = "Copié !";
+      setTimeout(() => (bouton.textContent = avant), 1400);
+    }
+  }
+  function tout() {
+    if (!res) return "";
+    return [res.titre && "Titre :\n" + res.titre, "Style :\n" + res.style, res.exclure && "À exclure :\n" + res.exclure, "Paroles :\n" + res.paroles].filter(Boolean).join("\n\n");
+  }
+  $("resultat").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || !res) return;
+    if (b.dataset.copy) copier(res[b.dataset.copy], b);
+    else if (b.id === "copier-titre") copier(res.titre, b);
+    else if (b.id === "tout") copier(tout(), b);
+    else if (b.id === "effacer") { res = null; store.set("inspiration.resultat", null); message("", false); rendre(); }
+  });
+  $("r-paroles").addEventListener("input", e => {
+    if (!res) return;
+    res.paroles = e.target.value.slice(0, 5000);
+    store.set("inspiration.resultat", res);
+  });
+
+  rendre();
+}
+</script>
+</body>
+</html>

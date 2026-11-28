@@ -6,7 +6,7 @@
 // global par jour (par instance), plan de chanson strictement vérifié, consignes
 // strictes au modèle. Le vrai plafond de dépense est le crédit AI Gateway lui-même.
 
-const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
+const { nombre, nettoyerTexte, ipDe, jetonIA, lireCorps, creerLimiteur, essayerModeles, messageEchec, majuscule, nettoyerTitre } = require("./_ia.js");
 
 // Modèles essayés dans l'ordre, au format « modèle » ou « modèle@effort de réflexion »
 // (seulement pour les modèles qui réfléchissent). Si l'un est refusé, saturé ou ne rend
@@ -17,31 +17,13 @@ const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
 // Essayé et écarté : Mistral Large 3, qui part en boucle jusqu'au plafond de jetons sans rendre
 // de paroles, même avec la réflexion désactivée (22 s et ~0,3 centime pour rien).
 const MODELES_DEFAUT = ["mistral/mistral-small", "nvidia/nemotron-3.5-lightning-free@none", "recursive/flint-v1.0@low"];
-const EFFORTS = new Set(["off", "none", "minimal", "low", "medium", "high"]);   // « off » : réflexion désactivée
-function lireModele(entree) {
-  const [id, effort] = String(entree).trim().split("@");
-  return { id, effort: EFFORTS.has(effort) ? effort : null };
-}
 
-const nombre = (v, d) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
-const PAR_HEURE = nombre(process.env.PAROLES_PAR_HEURE, 6);      // générations par IP et par heure
-const MAX_JOUR = nombre(process.env.PAROLES_MAX_JOUR, 300);      // générations par jour et par instance
-const ECART_MS = 15 * 1000;                                      // délai minimal entre deux demandes d'une même IP
-const HEURE_MS = 60 * 60 * 1000;
-const DELAI_MODELE_MS = 25 * 1000;                               // délai maximal pour un modèle
-const DELAI_TOTAL_MS = 50 * 1000;                                // au-delà, on n'essaie plus d'autre modèle (fonction limitée à 60 s)
-
-const parIp = new Map();            // ip -> [horodatages des générations de l'heure]
-let jour = { cle: "", total: 0 };   // compteur global de la journée
-
-// Caractères de contrôle et invisibles (construits par code, sans échappement \u).
-const INVISIBLE = new RegExp("[" + [[0x00, 0x1f], [0x7f, 0x7f], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x206f], [0xfeff, 0xfeff]]
-  .map(([a, b]) => String.fromCharCode(a) + "-" + String.fromCharCode(b)).join("") + "]", "g");
-
-function nettoyerTexte(valeur, max) {
-  const s = String(valeur ?? "").replace(INVISIBLE, " ").replace(/[`<>\[\]{}]/g, "").replace(/\s+/g, " ").trim();
-  return Array.from(s).slice(0, max).join("").trim();
-}
+const limiteur = creerLimiteur({
+  parHeure: nombre(process.env.PAROLES_PAR_HEURE, 6),     // générations par IP et par heure
+  maxJour: nombre(process.env.PAROLES_MAX_JOUR, 300),     // générations par jour et par instance
+  ecartMs: 15 * 1000,                                     // délai minimal entre deux demandes d'une même IP
+  nom: "générations"
+});
 
 // Le plan ne contient que des balises [en anglais] et des consignes (entre parenthèses),
 // exactement comme le générateur les produit. Tout le reste est refusé.
@@ -108,7 +90,6 @@ const normaliser = s => {
   return m[2] ? tete + " " + m[2] : tete;
 };
 
-const majuscule = s => s.charAt(0).toUpperCase() + s.slice(1);
 const SECTION = /^\s*(intro|outro|verse|chorus|refrain|couplet|pont|bridge|hook|pre-?chorus|pr[ée]-?refrain|post-?chorus|instrumental|interlude|break|breakdown|build-?up|drop|solo|coda|finale|fade|end)\b/i;
 
 // Lit la réponse du modèle : titre, puis une partie par balise [Nom].
@@ -122,12 +103,7 @@ function lireParties(texte, parties) {
     const l = brute.trim();
     if (!l) continue;
     const t = l.match(/^#*\s*TITRE\s*:\s*(.+)$/i);
-    if (t && !titre && !courante) {
-      titre = t[1].replace(/^["'«»“”\s]+|["'«»“”\s]+$/g, "").slice(0, 80);
-      if (titre.length > 3 && titre === titre.toUpperCase()) titre = titre.toLowerCase();   // TITRE EN CAPITALES
-      titre = majuscule(titre);
-      continue;
-    }
+    if (t && !titre && !courante) { titre = nettoyerTitre(t[1]); continue; }
     const b = l.match(/^\[(.+)\]$/) || l.match(/^#+\s*(.+)$/);
     if (b) {
       const cle = voulues.get(normaliser(b[1]));
@@ -227,35 +203,6 @@ function messageUtilisateur({ style, sujet, langue, parties }) {
   ].join("\n");
 }
 
-function ipDe(req) {
-  return String(req.headers["x-forwarded-for"] || req.headers["x-real-ip"] || "").split(",")[0].trim() || "inconnue";
-}
-
-async function appelerModele({ id, effort }, messages, jeton, delai) {
-  const ctrl = new AbortController();
-  const minuteur = setTimeout(() => ctrl.abort(), delai);
-  try {
-    const r = await fetch(ENDPOINT, {
-      method: "POST",
-      signal: ctrl.signal,
-      headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: id,
-        messages,
-        max_tokens: effort && effort !== "none" && effort !== "off" ? 5000 : 2000,   // la réflexion compte dans ce plafond
-        temperature: 0.8,
-        ...(effort === "off" ? { reasoning: { enabled: false } } : effort ? { reasoning: { effort, exclude: true } } : {})
-      })
-    });
-    const corps = await r.json().catch(() => null);
-    return { statut: r.status, corps };
-  } catch (e) {
-    return { statut: e && e.name === "AbortError" ? 504 : 502, corps: null };
-  } finally {
-    clearTimeout(minuteur);
-  }
-}
-
 async function handler(req, res) {
   const repondre = (code, corps) => res.status(code).json(corps);
   const echec = (code, erreur, extra) => repondre(code, Object.assign({ ok: false, error: erreur }, extra));
@@ -266,13 +213,11 @@ async function handler(req, res) {
   }
   if (process.env.PAROLES_OFF === "1") return echec(503, "Le générateur de paroles est en pause.");
 
-  const jeton = process.env.AI_GATEWAY_API_KEY || req.headers["x-vercel-oidc-token"] || process.env.VERCEL_OIDC_TOKEN || "";
+  const jeton = jetonIA(req);
   if (!jeton) return echec(503, "Le générateur de paroles n'est pas configuré sur le serveur.");
 
-  let b = req.body;
-  if (typeof b === "string") { try { b = JSON.parse(b); } catch (e) { b = null; } }
-  if (!b || typeof b !== "object") return echec(400, "Requête invalide.");
-  if (b.website) return echec(400, "Requête invalide.");            // pot de miel
+  const b = lireCorps(req);
+  if (!b || b.website) return echec(400, "Requête invalide.");      // website : pot de miel
 
   const langue = LANGUES[b.langue] ? b.langue : "fr";
   if (typeof b.style === "string" && b.style.length > 1000) return echec(400, "Le style dépasse 1000 caractères.");
@@ -282,75 +227,30 @@ async function handler(req, res) {
   const analyse = plan ? analyserPlan(plan) : null;
   if (!analyse || !analyse.parties.length) return echec(400, "Ce plan ne vient pas du générateur, ou il n'a rien à chanter.");
 
-  // Limites : par IP (fenêtre glissante d'une heure) et globale (par jour).
-  const ip = ipDe(req);
   const maintenant = Date.now();
-  const historique = (parIp.get(ip) || []).filter(t => maintenant - t < HEURE_MS);
-  if (historique.length && maintenant - historique[historique.length - 1] < ECART_MS) {
-    return echec(429, "Doucement ! Attends quelques secondes avant de relancer.", { attente: Math.ceil((ECART_MS - (maintenant - historique[historique.length - 1])) / 1000) });
-  }
-  if (historique.length >= PAR_HEURE) {
-    const attente = Math.ceil((HEURE_MS - (maintenant - historique[0])) / 60000);
-    return echec(429, "Tu as utilisé tes " + PAR_HEURE + " générations de l'heure. Reviens dans " + attente + " min.", { restant: 0 });
-  }
-  const cleJour = new Date(maintenant).toISOString().slice(0, 10);
-  if (jour.cle !== cleJour) jour = { cle: cleJour, total: 0 };
-  if (jour.total >= MAX_JOUR) return echec(429, "Le plafond de générations du jour est atteint pour tout le monde. Reviens demain !", { restant: 0 });
+  const place = limiteur.reserver(ipDe(req), maintenant);
+  if (!place.ok) return echec(place.code, place.error, place.extra);
 
-  if (parIp.size > 5000) parIp.clear();
-  historique.push(maintenant);
-  parIp.set(ip, historique);
-  jour.total++;
-  const rembourser = () => {
-    const h = parIp.get(ip) || [];
-    const i = h.lastIndexOf(maintenant);
-    if (i >= 0) h.splice(i, 1);
-    jour.total = Math.max(0, jour.total - 1);
-  };
-
-  const messages = [
-    { role: "system", content: CONSIGNES },
-    { role: "user", content: messageUtilisateur({ style, sujet, langue, parties: analyse.parties }) }
-  ];
   const liste = (process.env.PAROLES_MODELES || "").split(",").map(s => s.trim()).filter(Boolean);
-  let dernier = 0;
-  let pasActive = false;
-  for (const modele of (liste.length ? liste : MODELES_DEFAUT).map(lireModele)) {
-    const reste = DELAI_TOTAL_MS - (Date.now() - maintenant);
-    if (reste < 5000) break;
-    const debut = Date.now();
-    const { statut, corps } = await appelerModele(modele, messages, jeton, Math.min(DELAI_MODELE_MS, reste));
-    dernier = statut;
-    if (statut === 200) {
-      const choix = corps && corps.choices && corps.choices[0];
-      const contenu = choix && choix.message && choix.message.content;
-      const { titre, trouvees } = lireParties(typeof contenu === "string" ? contenu : "", analyse.parties);
-      const paroles = assembler(analyse, trouvees) || "";
-      const u = (corps && corps.usage) || {};
-      // Journal sans contenu : modèle, durée, fin et nombre de jetons, pour régler les réglages.
-      console.log("paroles", modele.id + (modele.effort ? "@" + modele.effort : ""), (Date.now() - debut) + " ms", choix && choix.finish_reason,
-        "sortie " + (u.completion_tokens || 0), "réflexion " + ((u.completion_tokens_details || {}).reasoning_tokens || 0), "parties " + Object.keys(trouvees).length + "/" + analyse.parties.length, paroles ? "assemblé" : "incomplet");
-      if (!paroles) { dernier = 502; continue; }
-      return repondre(200, {
-        ok: true, titre, paroles,
-        tronque: choix.finish_reason === "length",
-        restant: Math.max(0, PAR_HEURE - historique.length)
-      });
+  const essai = await essayerModeles({
+    modeles: liste.length ? liste : MODELES_DEFAUT,
+    messages: [
+      { role: "system", content: CONSIGNES },
+      { role: "user", content: messageUtilisateur({ style, sujet, langue, parties: analyse.parties }) }
+    ],
+    jeton, debut: maintenant, etiquette: "paroles", maxTokens: 2000, delaiModele: 25 * 1000, delaiTotal: 50 * 1000,
+    lire(contenu) {
+      const { titre, trouvees } = lireParties(contenu, analyse.parties);
+      const paroles = assembler(analyse, trouvees);
+      return paroles ? { titre, paroles } : null;
     }
-    const detail = corps && corps.error ? JSON.stringify(corps.error).slice(0, 300) : "";
-    console.error("AI Gateway a refusé", modele.id + (modele.effort ? "@" + modele.effort : ""), statut, (Date.now() - debut) + " ms", detail);
-    if (statut === 401) break;      // jeton refusé : inutile d'essayer un autre modèle
-    if (statut === 403 && /credit card/i.test(detail)) { pasActive = true; break; }   // crédit gratuit pas encore débloqué
-  }
+  });
+  if (essai.ok) return repondre(200, { ok: true, titre: essai.resultat.titre, paroles: essai.resultat.paroles, tronque: essai.tronque, restant: place.restant });
 
-  rembourser();
-  if (pasActive) return echec(503, "Le générateur de paroles n'est pas encore activé sur le serveur. Préviens un admin.");
-  if (dernier === 401) return echec(503, "Le serveur n'arrive pas à s'identifier auprès de l'IA. Préviens un admin.");
-  if (dernier === 429) return echec(503, "L'IA est très demandée en ce moment. Réessaie dans une minute.");
-  if (dernier === 402 || dernier === 403) return echec(503, "Le crédit gratuit d'IA est épuisé pour le moment. Réessaie plus tard !");
-  if (dernier === 504) return echec(504, "L'IA met trop de temps à répondre. Réessaie.");
-  return echec(502, "L'IA n'a pas pu écrire les paroles cette fois. Réessaie.");
+  place.rembourser();
+  const [code, message] = messageEchec(essai, "les paroles");
+  return echec(code, message);
 }
 
 module.exports = handler;
-module.exports._interne = { verifierPlan, analyserPlan, lireParties, assembler, nettoyerTexte, CONSIGNES, messageUtilisateur, reinitialiser: () => { parIp.clear(); jour = { cle: "", total: 0 }; } };
+module.exports._interne = { verifierPlan, analyserPlan, lireParties, assembler, nettoyerTexte, CONSIGNES, messageUtilisateur, reinitialiser: () => limiteur.reinitialiser() };

@@ -50,7 +50,7 @@
   .steps li::before{content:counter(s); position:absolute; left:20px; top:18px; width:36px; height:36px; border-radius:50%; background:var(--gold); color:var(--bg); font-weight:bold; display:flex; align-items:center; justify-content:center}
   .steps h3{margin:0 0 4px; font-size:1.1rem}
   .steps p{margin:0; color:var(--muted)}
-  .join{margin-top:28px; text-align:center}
+  .rejoindre-cta{margin-top:28px; text-align:center}
 
   @media (max-width:760px){
     .roulette,.split{grid-template-columns:1fr}
@@ -70,6 +70,7 @@
       <a href="/" aria-current="page">Accueil</a>
       <a href="/roulette/">Roulette<span class="nav-long">&nbsp;à Idées</span></a>
       <a href="/prompt/"><span class="nav-long">Générateur de prompts</span><span class="nav-short">Prompts</span></a>
+      <a href="/inspiration/">Inspiration</a>
     </nav>
     <a class="btn small join" href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener"><span class="nav-long">Rejoindre le&nbsp;</span>Discord</a>
   </div>
@@ -158,7 +159,21 @@
     </div>
   </section>
 
-  <section class="band" id="rejoindre">
+  <section class="band" id="inspiration">
+    <div class="in roulette">
+      <div>
+        <h2>Inspiration</h2>
+        <p>Une chanson que tu adores devient le point de départ d'un morceau original. L'IA en dégage l'énergie, le groove et l'émotion, puis compose un nouveau titre avec son style, ses exclusions et ses paroles, sans rien copier.</p>
+        <a class="btn" href="/inspiration/">Partir d'une chanson</a>
+      </div>
+      <div>
+        <p class="demo">Référence → direction artistique → titre, style, exclusions et paroles originales, prêts à coller dans Suno</p>
+        <p class="mini-note">Ce que tu obtiens</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="rejoindre">
     <div class="in">
       <h2>Nous rejoindre en 3 étapes</h2>
       <p class="lead">L'inscription est gratuite, il suffit d'un compte Discord.</p>
@@ -167,7 +182,7 @@
         <li><h3>Lis le règlement</h3><p>Valide-le pour débloquer l'accès à tous les salons.</p></li>
         <li><h3>Présente-toi</h3><p>Dis-nous qui tu es et ce que tu crées dans #présentation.</p></li>
       </ol>
-      <div class="join">
+      <div class="rejoindre-cta">
         <a class="btn" href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Rejoindre Suno France</a>
       </div>
     </div>
@@ -180,6 +195,7 @@
     <nav aria-label="Liens du pied de page">
       <a href="/roulette/">Roulette à Idées</a>
       <a href="/prompt/">Générateur de prompts</a>
+      <a href="/inspiration/">Inspiration</a>
       <a href="https://discord.gg/EEhW6rAZCQ" target="_blank" rel="noopener">Discord</a>
     </nav>
   </div>
