@@ -7,7 +7,7 @@
 // sortie suit celui du conducteur : les paroles commencent par [Title], [Style], [Genre],
 // [Mood], [Tempo], [Key] et [Instrumentation], puis les sections balisées en anglais.
 
-const { nombre, nettoyerTexte, ipDe, jetonIA, lireCorps, creerLimiteur, essayerModeles, messageEchec, nettoyerTitre } = require("./_ia.js");
+const { nombre, nettoyerTexte, ipDe, jetonIA, lireCorps, creerLimiteur, avecOpenAI, iaConfiguree, essayerModeles, messageEchec, nettoyerTitre } = require("./_ia.js");
 
 // Mistral Small : rapide et bon en français. Qwen 3.7 Flash suit très bien le conducteur mais réfléchit
 // longtemps : il sert de secours avec une réflexion courte. Nemotron (gratuit) en dernier recours.
@@ -248,7 +248,7 @@ async function handler(req, res) {
   if (process.env.INSPIRATION_OFF === "1") return echec(503, "Le générateur est en pause.");
 
   const jeton = jetonIA(req);
-  if (!jeton) return echec(503, "Le générateur n'est pas configuré sur le serveur.");
+  if (!iaConfiguree(jeton)) return echec(503, "Le générateur n'est pas configuré sur le serveur.");
 
   const b = lireCorps(req);
   if (!b || b.website) return echec(400, "Requête invalide.");      // website : pot de miel
@@ -267,7 +267,7 @@ async function handler(req, res) {
 
   const liste = (process.env.INSPIRATION_MODELES || "").split(",").map(s => s.trim()).filter(Boolean);
   const essai = await essayerModeles({
-    modeles: liste.length ? liste : MODELES_DEFAUT,
+    modeles: liste.length ? liste : avecOpenAI(MODELES_DEFAUT),
     messages: [
       { role: "system", content: CONSIGNES },
       { role: "user", content: messageUtilisateur({ chanson, artiste, langue, note }) }

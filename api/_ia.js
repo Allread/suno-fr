@@ -2,6 +2,7 @@
 // Le tiret bas au début du nom empêche Vercel d'en faire une route publique.
 
 const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
+const ENDPOINT_OPENAI = "https://api.openai.com/v1/chat/completions";
 const EFFORTS = new Set(["off", "none", "minimal", "low", "medium", "high"]);   // « off » : réflexion désactivée
 const HEURE_MS = 60 * 60 * 1000;
 
@@ -70,27 +71,49 @@ function creerLimiteur({ parHeure, maxJour, ecartMs, nom }) {
   };
 }
 
+// « openai:gpt-5.4-mini@none » : appel direct à OpenAI avec la clé OPENAI_API_KEY.
+// « mistral/mistral-small » : passage par Vercel AI Gateway.
 function lireModele(entree) {
-  const [id, effort] = String(entree).trim().split("@");
-  return { id, effort: EFFORTS.has(effort) ? effort : null };
+  const [nom, effort] = String(entree).trim().split("@");
+  const direct = /^openai:/.test(nom);
+  return { id: direct ? nom.slice(7) : nom, direct: direct ? "openai" : null, effort: EFFORTS.has(effort) ? effort : null };
 }
-const nomModele = m => m.id + (m.effort ? "@" + m.effort : "");
+const nomModele = m => (m.direct ? m.direct + ":" : "") + m.id + (m.effort ? "@" + m.effort : "");
 
-async function appelerModele({ id, effort }, messages, jeton, delai, maxTokens) {
+// Si une clé OpenAI est configurée dans Vercel, GPT passe en premier ; les autres modèles restent en secours.
+function avecOpenAI(liste) {
+  if (!process.env.OPENAI_API_KEY) return liste;
+  const modele = String(process.env.OPENAI_MODELE || "gpt-5.4-mini").replace(/[^\w.:-]/g, "");
+  return ["openai:" + modele + "@none"].concat(liste);
+}
+const iaConfiguree = jeton => !!(jeton || process.env.OPENAI_API_KEY);
+
+async function appelerModele({ id, direct, effort }, messages, jeton, delai, maxTokens) {
+  const reflechit = effort && effort !== "none" && effort !== "off";
+  let url = ENDPOINT, cle = jeton, corpsRequete;
+  if (direct === "openai") {
+    // API OpenAI : max_completion_tokens et reasoning_effort ; température laissée par défaut.
+    url = ENDPOINT_OPENAI;
+    cle = process.env.OPENAI_API_KEY || "";
+    corpsRequete = { model: id, messages, max_completion_tokens: reflechit ? maxTokens + 3000 : maxTokens, reasoning_effort: effort && effort !== "off" ? effort : "none" };
+  } else {
+    corpsRequete = {
+      model: id,
+      messages,
+      max_tokens: reflechit ? maxTokens + 3000 : maxTokens,   // la réflexion compte dans ce plafond
+      temperature: 0.8,
+      ...(effort === "off" ? { reasoning: { enabled: false } } : effort ? { reasoning: { effort, exclude: true } } : {})
+    };
+  }
+  if (!cle) return { statut: 0, corps: null };
   const ctrl = new AbortController();
   const minuteur = setTimeout(() => ctrl.abort(), delai);
   try {
-    const r = await fetch(ENDPOINT, {
+    const r = await fetch(url, {
       method: "POST",
       signal: ctrl.signal,
-      headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: id,
-        messages,
-        max_tokens: effort && effort !== "none" && effort !== "off" ? maxTokens + 3000 : maxTokens,   // la réflexion compte dans ce plafond
-        temperature: 0.8,
-        ...(effort === "off" ? { reasoning: { enabled: false } } : effort ? { reasoning: { effort, exclude: true } } : {})
-      })
+      headers: { Authorization: "Bearer " + cle, "Content-Type": "application/json" },
+      body: JSON.stringify(corpsRequete)
     });
     const corps = await r.json().catch(() => null);
     return { statut: r.status, corps };
@@ -110,6 +133,7 @@ async function essayerModeles({ modeles, messages, jeton, debut, lire, etiquette
     if (reste < 5000) break;
     const t0 = Date.now();
     const { statut, corps } = await appelerModele(modele, messages, jeton, Math.min(delaiModele, reste), maxTokens);
+    if (statut === 0) continue;                                                          // pas de clé pour ce fournisseur
     dernier = statut;
     if (statut === 200) {
       const choix = corps && corps.choices && corps.choices[0];
@@ -125,7 +149,8 @@ async function essayerModeles({ modeles, messages, jeton, debut, lire, etiquette
       continue;
     }
     const detail = corps && corps.error ? JSON.stringify(corps.error).slice(0, 300) : "";
-    console.error("AI Gateway a refusé", etiquette, nomModele(modele), statut, (Date.now() - t0) + " ms", detail);
+    console.error(modele.direct ? "OpenAI a refusé" : "AI Gateway a refusé", etiquette, nomModele(modele), statut, (Date.now() - t0) + " ms", detail);
+    if (modele.direct) continue;                                                         // clé OpenAI refusée ou crédit épuisé : on passe aux modèles de secours
     if (statut === 401) break;                                                           // jeton refusé
     if (statut === 403 && /credit card/i.test(detail)) { pasActive = true; break; }       // crédit gratuit pas encore débloqué
   }
@@ -151,5 +176,5 @@ function nettoyerTitre(brut) {
 }
 
 module.exports = {
-  nombre, nettoyerTexte, ipDe, jetonIA, lireCorps, creerLimiteur, lireModele, essayerModeles, messageEchec, majuscule, nettoyerTitre
+  nombre, nettoyerTexte, ipDe, jetonIA, lireCorps, creerLimiteur, lireModele, avecOpenAI, iaConfiguree, essayerModeles, messageEchec, majuscule, nettoyerTitre
 };

@@ -6,7 +6,7 @@
 // global par jour (par instance), plan de chanson strictement vérifié, consignes
 // strictes au modèle. Le vrai plafond de dépense est le crédit AI Gateway lui-même.
 
-const { nombre, nettoyerTexte, ipDe, jetonIA, lireCorps, creerLimiteur, essayerModeles, messageEchec, majuscule, nettoyerTitre } = require("./_ia.js");
+const { nombre, nettoyerTexte, ipDe, jetonIA, lireCorps, creerLimiteur, avecOpenAI, iaConfiguree, essayerModeles, messageEchec, majuscule, nettoyerTitre } = require("./_ia.js");
 
 // Modèles essayés dans l'ordre, au format « modèle » ou « modèle@effort de réflexion »
 // (seulement pour les modèles qui réfléchissent). Si l'un est refusé, saturé ou ne rend
@@ -214,7 +214,7 @@ async function handler(req, res) {
   if (process.env.PAROLES_OFF === "1") return echec(503, "Le générateur de paroles est en pause.");
 
   const jeton = jetonIA(req);
-  if (!jeton) return echec(503, "Le générateur de paroles n'est pas configuré sur le serveur.");
+  if (!iaConfiguree(jeton)) return echec(503, "Le générateur de paroles n'est pas configuré sur le serveur.");
 
   const b = lireCorps(req);
   if (!b || b.website) return echec(400, "Requête invalide.");      // website : pot de miel
@@ -233,7 +233,7 @@ async function handler(req, res) {
 
   const liste = (process.env.PAROLES_MODELES || "").split(",").map(s => s.trim()).filter(Boolean);
   const essai = await essayerModeles({
-    modeles: liste.length ? liste : MODELES_DEFAUT,
+    modeles: liste.length ? liste : avecOpenAI(MODELES_DEFAUT),
     messages: [
       { role: "system", content: CONSIGNES },
       { role: "user", content: messageUtilisateur({ style, sujet, langue, parties: analyse.parties }) }
