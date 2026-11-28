@@ -14,7 +14,9 @@ const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
 // - Mistral Small, inclus dans le crédit gratuit d'AI Gateway (environ 0,03 centime par chanson) ;
 // - Nemotron et Flint, gratuits (0 $), si le crédit du mois est épuisé.
 // PAROLES_MODELES permet de changer cette liste sans toucher au code.
-const MODELES_DEFAUT = ["mistral/mistral-large-3@off", "mistral/mistral-large-3@none", "mistral/mistral-small", "nvidia/nemotron-3.5-lightning-free@none", "recursive/flint-v1.0@low"];
+// Essayé et écarté : Mistral Large 3, qui part en boucle jusqu'au plafond de jetons sans rendre
+// de paroles, même avec la réflexion désactivée (22 s et ~0,3 centime pour rien).
+const MODELES_DEFAUT = ["mistral/mistral-small", "nvidia/nemotron-3.5-lightning-free@none", "recursive/flint-v1.0@low"];
 const EFFORTS = new Set(["off", "none", "minimal", "low", "medium", "high"]);   // « off » : réflexion désactivée
 function lireModele(entree) {
   const [id, effort] = String(entree).trim().split("@");
@@ -26,8 +28,8 @@ const PAR_HEURE = nombre(process.env.PAROLES_PAR_HEURE, 6);      // génération
 const MAX_JOUR = nombre(process.env.PAROLES_MAX_JOUR, 300);      // générations par jour et par instance
 const ECART_MS = 15 * 1000;                                      // délai minimal entre deux demandes d'une même IP
 const HEURE_MS = 60 * 60 * 1000;
-const DELAI_MODELE_MS = 30 * 1000;                               // délai maximal pour un modèle
-const DELAI_TOTAL_MS = 40 * 1000;                                // au-delà, on n'essaie plus d'autre modèle
+const DELAI_MODELE_MS = 25 * 1000;                               // délai maximal pour un modèle
+const DELAI_TOTAL_MS = 50 * 1000;                                // au-delà, on n'essaie plus d'autre modèle (fonction limitée à 60 s)
 
 const parIp = new Map();            // ip -> [horodatages des générations de l'heure]
 let jour = { cle: "", total: 0 };   // compteur global de la journée
