@@ -135,7 +135,7 @@ function lireParties(texte, parties) {
     }
     if (!courante) continue;
     if (/^\(.*\)$/.test(l) || /^\[.*\]$/.test(l)) continue;        // didascalies et balises ajoutées
-    const vers = l.replace(/^[-•–]\s+|^\d+[.)]\s+/, "").replace(/^["«“]+|["»”]+$/g, "").trim();
+    const vers = l.replace(/^[-•–]\s+|^\d+[.)]\s+/, "").replace(/["«»“”]/g, "").replace(/\s+/g, " ").trim();   // guillemets inutiles dans Suno
     if (vers) trouvees[courante].push(majuscule(Array.from(vers).slice(0, 140).join("")));
   }
   for (const p of parties) if (trouvees[p.cle]) trouvees[p.cle] = trouvees[p.cle].slice(0, p.vers + 2);
