@@ -104,6 +104,7 @@ const normaliser = s => {
   return m[2] ? tete + " " + m[2] : tete;
 };
 
+const majuscule = s => s.charAt(0).toUpperCase() + s.slice(1);
 const SECTION = /^\s*(intro|outro|verse|chorus|refrain|couplet|pont|bridge|hook|pre-?chorus|pr[ée]-?refrain|post-?chorus|instrumental|interlude|break|breakdown|build-?up|drop|solo|coda|finale|fade|end)\b/i;
 
 // Lit la réponse du modèle : titre, puis une partie par balise [Nom].
@@ -117,7 +118,12 @@ function lireParties(texte, parties) {
     const l = brute.trim();
     if (!l) continue;
     const t = l.match(/^#*\s*TITRE\s*:\s*(.+)$/i);
-    if (t && !titre && !courante) { titre = t[1].replace(/^["'«»“”\s]+|["'«»“”\s]+$/g, "").slice(0, 80); continue; }
+    if (t && !titre && !courante) {
+      titre = t[1].replace(/^["'«»“”\s]+|["'«»“”\s]+$/g, "").slice(0, 80);
+      if (titre.length > 3 && titre === titre.toUpperCase()) titre = titre.toLowerCase();   // TITRE EN CAPITALES
+      titre = majuscule(titre);
+      continue;
+    }
     const b = l.match(/^\[(.+)\]$/) || l.match(/^#+\s*(.+)$/);
     if (b) {
       const cle = voulues.get(normaliser(b[1]));
@@ -128,7 +134,7 @@ function lireParties(texte, parties) {
     if (!courante) continue;
     if (/^\(.*\)$/.test(l) || /^\[.*\]$/.test(l)) continue;        // didascalies et balises ajoutées
     const vers = l.replace(/^[-•–]\s+|^\d+[.)]\s+/, "").replace(/^["«“]+|["»”]+$/g, "").trim();
-    if (vers) trouvees[courante].push(Array.from(vers).slice(0, 140).join(""));
+    if (vers) trouvees[courante].push(majuscule(Array.from(vers).slice(0, 140).join("")));
   }
   for (const p of parties) if (trouvees[p.cle]) trouvees[p.cle] = trouvees[p.cle].slice(0, p.vers + 2);
   return { titre, trouvees };
@@ -169,6 +175,7 @@ const CONSIGNES = [
   "- Une histoire qui avance d'une partie à l'autre, avec des images concrètes plutôt que des clichés. Le refrain tient en une idée forte, facile à retenir.",
   "- Registre adapté au style : rimes internes et flow pour le rap, images simples pour une ballade, phrases courtes et répétées pour l'électro.",
   "- Aucune indication, didascalie ou balise dans les vers : rien entre parenthèses ni entre crochets.",
+  "- Ne mets pas le vocabulaire technique du style dans les vers (BPM, 808, synthé, noms de genres) : parle du thème.",
   "- Le thème peut citer un personnage ou un film : inspire-toi de son univers et de ses émotions, sans recopier de réplique ni de chanson.",
   "",
   "Interdits absolus :",
@@ -187,7 +194,22 @@ const CONSIGNES = [
   "<vers>",
   "",
   "[nom de la partie suivante]",
-  "<vers>"
+  "<vers>",
+  "",
+  "Exemple de ton et de rimes, pour le thème « un phare abandonné » (n'en recopie rien) :",
+  "TITRE: Le dernier gardien",
+  "",
+  "[Verse 1]",
+  "Il reste une lampe au sommet de la tour",
+  "Qui tourne pour personne et rêve de retour",
+  "Les mouettes ont gardé le nom des marins",
+  "Gravé dans le sel au creux de nos mains",
+  "",
+  "[Chorus]",
+  "Brille encore",
+  "Même si la mer s'endort",
+  "Brille encore",
+  "Pour ceux qui cherchent le port"
 ].join("\n");
 
 function messageUtilisateur({ style, sujet, langue, parties }) {
@@ -217,7 +239,7 @@ async function appelerModele({ id, effort }, messages, jeton, delai) {
         model: id,
         messages,
         max_tokens: effort === "none" ? 2000 : 5000,      // la réflexion compte dans ce plafond
-        temperature: 0.9,
+        temperature: 0.8,
         reasoning: { effort, exclude: true }
       })
     });
