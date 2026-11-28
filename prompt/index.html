@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Générateur de prompts Suno · Suno France</title>
-<meta name="description" content="Compose ton prompt de style Suno en quelques clics : genre, ambiance, voix, instruments, tempo, production, exclusions et structure des paroles. Gratuit, en français.">
+<meta name="description" content="Compose ton prompt de style Suno en quelques clics : genre, contrepoids, ambiance, voix, instruments, tempo, exclusions, structure des paroles et balises vocales. Gratuit, en français.">
 <meta property="og:title" content="Générateur de prompts Suno · Suno France">
-<meta property="og:description" content="Genre, ambiance, voix, instruments, tempo : compose ton prompt de style Suno en quelques clics et copie-le dans Suno.">
+<meta property="og:description" content="Genre, ambiance, voix, instruments, tempo, structure et balises vocales : compose ton prompt Suno en quelques clics et partage-le.">
 <meta property="og:url" content="https://suno-fr.vercel.app/prompt/">
 <meta name="theme-color" content="#f3c34a">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -15,7 +15,7 @@
 <style>
   .page{width:100%; max-width:1100px; margin:0 auto; padding:28px 16px 56px}
   .intro h1{margin:0 0 6px; font-size:clamp(1.7rem,5vw,2.4rem); line-height:1.1; text-wrap:balance}
-  .intro p{margin:0 0 6px; color:var(--muted); max-width:700px}
+  .intro p{margin:0 0 6px; color:var(--muted); max-width:720px}
   .intro .tools{display:flex; gap:10px; flex-wrap:wrap; margin:18px 0 6px}
   .intro .jump{display:none}
 
@@ -23,7 +23,7 @@
 
   .group{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:14px}
   .group h2{margin:0 0 4px; font-size:1.05rem; color:var(--gold)}
-  .group .hint{margin:0 0 12px; color:var(--muted); font-size:.9rem}
+  .hint{margin:0 0 12px; color:var(--muted); font-size:.9rem}
   .chips{display:flex; flex-wrap:wrap; gap:8px}
   .chip{
     font:inherit; font-size:.95rem; cursor:pointer; min-height:44px; padding:8px 14px;
@@ -33,21 +33,26 @@
   .chip[aria-pressed=true]{background:var(--gold); color:var(--bg); border-color:var(--gold); font-weight:bold}
   .chip .n{display:inline-block; margin-left:6px; font-size:.75rem; opacity:.75}
   .chip:disabled{opacity:.35; cursor:not-allowed}
-  .sub-title{margin:14px 0 8px; font-size:.95rem; color:var(--text)}
+  .sub-title{margin:16px 0 8px; font-size:.95rem; color:var(--text); font-weight:bold}
+  .sub-title span{font-weight:normal; color:var(--muted); font-size:.85rem}
   input[type=text]{
     font:inherit; font-size:16px; width:100%; min-height:44px; padding:10px 12px; margin-top:12px;
     border-radius:8px; border:1px solid var(--line); background:#0d0a14; color:var(--text);
   }
-  .tempo{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
-  .tempo input[type=range]{flex:1; min-width:180px; accent-color:var(--gold); min-height:44px}
-  .tempo output{font-size:1.3rem; font-weight:bold; color:var(--gold); min-width:90px; white-space:nowrap}
-  .check{display:inline-flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; color:var(--muted)}
   select{
     font:inherit; font-size:16px; min-height:44px; padding:8px 12px; border-radius:8px;
     border:1px solid var(--line); background:#0d0a14; color:var(--text); width:100%;
   }
+  .row2{display:grid; gap:12px; grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .row2 label{display:flex; flex-direction:column; gap:6px; font-size:.9rem; color:var(--muted)}
+  .tempo{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  .tempo input[type=range]{flex:1; min-width:180px; accent-color:var(--gold); min-height:44px}
+  .tempo output{font-size:1.3rem; font-weight:bold; color:var(--gold); min-width:90px; white-space:nowrap}
+  .check{display:inline-flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; color:var(--muted)}
+  .check input{accent-color:var(--gold); width:18px; height:18px; flex:none}
 
   .result{position:sticky; top:76px}
+  .actions{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
   .out{background:var(--panel); border:2px solid var(--gold); border-radius:14px; padding:16px 18px; margin-bottom:14px}
   .out.ex{border-color:var(--accent)}
   .out.st{border-color:var(--line)}
@@ -62,7 +67,7 @@
     white-space:pre-wrap; overflow-wrap:anywhere; color:var(--text);
   }
   .box.empty{color:var(--muted); font-family:inherit; font-style:italic}
-  .box.long{max-height:260px; overflow:auto}
+  .box.scrolly{max-height:300px; overflow:auto}
   .meter{display:flex; justify-content:space-between; gap:10px; margin-top:8px; font-size:.85rem; color:var(--muted)}
   .meter .over{color:#ff8a9a; font-weight:bold}
   .copy{
@@ -74,11 +79,36 @@
   .note b{color:var(--gold); font-weight:normal}
   .flash{min-height:1.4em; margin:8px 0 0; font-size:.9rem; color:var(--gold)}
 
+  .extra{margin-top:36px}
+  .extra > h2{margin:0 0 6px; font-size:clamp(1.4rem,4vw,1.8rem); color:var(--gold)}
+  .extra > p{margin:0 0 16px; color:var(--muted); max-width:720px}
+  details{background:var(--panel); border:1px solid var(--line); border-radius:14px; margin-bottom:10px}
+  summary{cursor:pointer; padding:14px 18px; font-weight:bold; min-height:44px; list-style-position:inside}
+  details[open] summary{border-bottom:1px solid var(--line)}
+  .tags{display:grid; gap:8px; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); padding:14px 18px}
+  .tag{
+    display:flex; flex-direction:column; gap:4px; text-align:left; font:inherit; cursor:pointer;
+    padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#0d0a14; color:var(--text); min-height:44px;
+  }
+  .tag:hover{border-color:var(--gold)}
+  .tag code{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.88rem; color:var(--gold); overflow-wrap:anywhere}
+  .tag span{font-size:.85rem; color:var(--muted)}
+  dl.gloss{margin:0; padding:10px 18px 16px}
+  dl.gloss dt{margin-top:10px; font-family:ui-monospace,Menlo,Consolas,monospace; color:var(--gold)}
+  dl.gloss dd{margin:2px 0 0; color:var(--muted)}
+  .tips{list-style:none; margin:0; padding:0; display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+  .tips li{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 18px}
+  .tips b{display:block; color:var(--text); margin-bottom:4px}
+  .tips span{color:var(--muted); font-size:.95rem}
+  .tips code{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.85rem; color:var(--gold)}
+  .credit{margin:14px 0 0; font-size:.9rem; color:var(--muted)}
+
   @media (max-width:860px){
     .layout{grid-template-columns:1fr}
     .result{position:static}
     .intro .jump{display:inline-flex}
   }
+  @media (max-width:520px){ .row2{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
@@ -101,7 +131,7 @@
 <main class="page">
   <section class="intro">
     <h1>Générateur de prompts Suno</h1>
-    <p>Choisis un genre, une ambiance, une voix et quelques instruments : le prompt de style se compose tout seul. Copie-le ensuite dans Suno, en mode Custom.</p>
+    <p>Choisis un genre, un contrepoids, une ambiance, une voix et quelques instruments : le prompt de style se compose tout seul, avec une structure de paroles prête à remplir. Copie le tout dans Suno, en mode Custom.</p>
     <p>Les mots du prompt sont en anglais, car Suno les comprend mieux. Tes paroles, elles, peuvent rester en français.</p>
     <div class="tools">
       <button class="btn small" type="button" id="random">Surprends-moi</button>
@@ -116,9 +146,24 @@
     <div class="choices">
       <section class="group">
         <h2>Genre</h2>
-        <p class="hint">1 ou 2 genres. Le premier compte le plus, Suno donne plus de poids au début du prompt.</p>
+        <p class="hint">1 ou 2 genres. Le premier compte le plus : Suno donne plus de poids au début du prompt.</p>
         <div class="chips" data-group="genres"></div>
         <input type="text" id="genre-libre" maxlength="120" placeholder="Ou écris ton propre genre (ex. french touch, zouk love…)">
+      </section>
+
+      <section class="group">
+        <h2>Sortir des sentiers battus</h2>
+        <p class="hint">Un genre seul donne souvent un résultat « moyen ». Ajoute un contrepoids venu d'une autre époque, d'un autre pays ou d'une autre technique, ou pars d'un genre impossible.</p>
+        <h3 class="sub-title">Contrepoids <span>(jusqu'à 2)</span></h3>
+        <div class="chips" data-group="contre"></div>
+        <h3 class="sub-title">Oxymores <span>(1 maximum)</span></h3>
+        <div class="chips" data-group="oxy"></div>
+      </section>
+
+      <section class="group">
+        <h2>Dans l'esprit de…</h2>
+        <p class="hint">Suno refuse les noms d'artistes dans les prompts. On n'en garde que la description du style. Si tu as déjà choisi une voix plus bas, c'est ton choix qui l'emporte.</p>
+        <select id="inspi" aria-label="Artiste d'inspiration"></select>
       </section>
 
       <section class="group">
@@ -130,7 +175,7 @@
       <section class="group">
         <h2>Voix</h2>
         <div class="chips" data-group="voix"></div>
-        <h3 class="sub-title">Style de chant <span class="hint">(jusqu'à 2)</span></h3>
+        <h3 class="sub-title">Style de chant <span>(jusqu'à 2)</span></h3>
         <div class="chips" data-group="chant"></div>
         <h3 class="sub-title">Langue des paroles</h3>
         <div class="chips" data-group="langue"></div>
@@ -144,7 +189,7 @@
 
       <section class="group">
         <h2>Tempo</h2>
-        <p class="hint">Un chiffre en BPM marche mieux que « rapide » ou « lent ». Il s'ajuste quand tu choisis un genre.</p>
+        <p class="hint">Un chiffre en BPM marche mieux que « rapide » ou « lent », même si Suno le suit approximativement. Il s'ajuste quand tu choisis un genre.</p>
         <div class="tempo">
           <input type="range" id="bpm" min="60" max="200" step="1" value="110" aria-label="Tempo en BPM">
           <output id="bpm-out" for="bpm">110 BPM</output>
@@ -154,7 +199,7 @@
 
       <section class="group">
         <h2>Époque et production</h2>
-        <p class="hint">Jusqu'à 3.</p>
+        <p class="hint">Jusqu'à 3. Décris une texture plutôt que des réglages techniques : Suno n'interprète pas les dB, le panoramique ou la compression.</p>
         <div class="chips" data-group="prod"></div>
         <input type="text" id="libre" maxlength="200" placeholder="Ajout libre, en anglais de préférence (ex. vinyl crackle, stadium chorus)">
       </section>
@@ -169,11 +214,24 @@
       <section class="group">
         <h2>Structure des paroles</h2>
         <p class="hint">Un plan de chanson avec les balises que Suno reconnaît, à remplir avec tes paroles.</p>
-        <select id="structure" aria-label="Structure des paroles"></select>
+        <div class="row2">
+          <label>Plan
+            <select id="structure"></select>
+          </label>
+          <label>Fin du morceau
+            <select id="fin"></select>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" id="cues"> Ajouter une indication dans chaque balise (ex. [Chorus: full energy, layered harmonies])</label>
       </section>
     </div>
 
     <aside class="result" id="resultat" aria-label="Ton prompt">
+      <div class="actions">
+        <button class="copy" type="button" id="copy-all">Tout copier</button>
+        <button class="copy" type="button" id="share">Copier le lien de partage</button>
+      </div>
+
       <section class="out">
         <div class="out-head">
           <h2>Style</h2>
@@ -184,7 +242,7 @@
         <div class="meter"><span id="meter-tip"></span><span id="meter">0 / 1000</span></div>
       </section>
 
-      <section class="out ex" id="out-ex-wrap">
+      <section class="out ex">
         <div class="out-head">
           <h2>À exclure</h2>
           <button class="copy" type="button" data-copy="exclure">Copier</button>
@@ -199,11 +257,39 @@
           <button class="copy" type="button" data-copy="structure">Copier</button>
         </div>
         <p class="where">À coller dans le champ <b>Lyrics</b>, puis remplace les lignes entre parenthèses par tes paroles.</p>
-        <p class="box long" id="out-structure"></p>
+        <p class="box scrolly" id="out-structure"></p>
         <p class="note" id="theme" hidden></p>
       </section>
     </aside>
   </div>
+
+  <section class="extra" id="balises">
+    <h2>Boîte à balises vocales</h2>
+    <p>Clique sur une balise pour la copier, puis colle-la entre deux lignes de tes paroles. Ce sont des suggestions : Suno les suit souvent, jamais à coup sûr. Une ou deux par section suffisent.</p>
+    <div id="tag-box"></div>
+  </section>
+
+  <section class="extra" id="glossaire">
+    <h2>Glossaire des balises de structure</h2>
+    <p>À quoi sert chaque section, pour construire ton propre plan.</p>
+    <details>
+      <summary>Voir les définitions</summary>
+      <dl class="gloss" id="gloss"></dl>
+    </details>
+  </section>
+
+  <section class="extra" id="conseils">
+    <h2>Les conseils de la commu</h2>
+    <ul class="tips">
+      <li><b>Ne laisse jamais un genre seul</b><span>Associe-le à un contrepoids d'une autre époque ou d'un autre pays, par exemple <code>modern r&amp;b, celtic fusion, 80s analog synths</code>. Ça casse les suites d'accords trop prévisibles.</span></li>
+      <li><b>Ose l'oxymore</b><span><code>industrial lullaby</code>, <code>baroque trap</code> : des termes opposés forcent un compromis inédit. Évite seulement les consignes vocales contradictoires (chuchoté et chanté à pleine voix en même temps), qui brouillent la voix.</span></li>
+      <li><b>Casse la métrique</b><span>Si toutes tes lignes ont le même nombre de syllabes, Suno plaque sa mélodie standard. Alterne des lignes très longues et très courtes pour créer des accélérations et des silences.</span></li>
+      <li><b>Bouscule la structure</b><span>Commence par un faux départ (<code>[Outro: a cappella whisper]</code> tout en haut), ajoute un <code>[Post-Chorus]</code> ou un <code>[Beat Switch]</code> : Suno recycle moins ses schémas habituels.</span></li>
+      <li><b>Le début du prompt compte le plus</b><span>Mets le genre en premier et garde le prompt court et précis. Change un seul élément à la fois pour comprendre ce qui fait la différence.</span></li>
+      <li><b>Décris, ne nomme pas</b><span>Pas de noms d'artistes (refusés) ni de réglages de mixage du type « +6 dB » ou « panoramique 30 % » (ignorés). Décris plutôt le son : époque, instruments, grain de voix, texture.</span></li>
+    </ul>
+    <p class="credit">Merci aux membres qui partagent leurs astuces dans le salon #tuto-suno du Discord Suno France.</p>
+  </section>
 </main>
 
 <footer class="site-footer">
@@ -219,6 +305,7 @@
 
 <script>
 {
+  // ---------- Données ----------
   const DATA = {
     genres: [
       ["Pop", "pop", 118], ["Chanson française", "french chanson", 96], ["Pop française", "french pop", 108],
@@ -232,6 +319,23 @@
       ["Électro-swing", "electro swing", 125], ["Ambient", "ambient", 70], ["Orchestral / BO de film", "cinematic orchestral", 90],
       ["Gospel", "gospel", 85], ["K-pop", "k-pop", 120], ["Hyperpop", "hyperpop", 150], ["Celtique", "celtic folk", 110],
     ],
+    contre: [
+      ["Fusion celtique", "celtic fusion"], ["Percussions afro", "afro percussion"], ["Rythmes latins", "latin rhythms"],
+      ["Cuivres des Balkans", "balkan brass"], ["Gammes orientales", "middle eastern scales"], ["Koto japonais", "japanese koto"],
+      ["Cordes bollywood", "bollywood strings"], ["Flûte des Andes", "andean pan flute"], ["Guitare flamenca", "flamenco guitar"],
+      ["Steel drums", "caribbean steel drums"], ["Cuivres jazz années 30", "1930s jazz horns"],
+      ["Harmonies sixties", "60s girl group harmonies"], ["Synthés analogiques 80s", "80s analog synths"],
+      ["Batterie boom bap 90s", "90s boom bap drums"], ["Production an 2000", "y2k pop production"],
+      ["Clavecin baroque", "baroque harpsichord"], ["Rythmique trap syncopée", "syncopated trap beats"],
+      ["Percussions glitch", "glitch percussion"], ["Arpèges de synthé modulaire", "modular synth arpeggios"],
+      ["Batterie half-time", "half-time drums"], ["Polyrythmies", "polyrhythmic percussion"],
+    ],
+    oxy: [
+      ["Berceuse industrielle", "industrial lullaby"], ["Nostalgie futuriste", "futuristic nostalgia"],
+      ["Trap baroque", "baroque trap"], ["Folk cyberpunk", "cyberpunk folk"], ["Bossa nova gothique", "gothic bossa nova"],
+      ["Punk orchestral", "orchestral punk"], ["Techno médiévale", "medieval techno"], ["Opéra lo-fi", "lo-fi opera"],
+      ["Synthwave du désert", "desert synthwave"], ["Disco funèbre", "funeral disco"],
+    ],
     moods: [
       ["Joyeux", "upbeat"], ["Mélancolique", "melancholic"], ["Énergique", "energetic"], ["Romantique", "romantic"],
       ["Sombre", "dark"], ["Nostalgique", "nostalgic"], ["Épique", "epic"], ["Rêveur", "dreamy"], ["Calme", "chill"],
@@ -244,8 +348,9 @@
     ],
     chant: [
       ["Douce et soufflée", "soft breathy vocals"], ["Puissante", "powerful belting vocals"], ["Éraillée", "raspy vocals"],
-      ["Grave", "deep low vocals"], ["Falsetto", "falsetto"], ["Rappée", "rap delivery"], ["Chuchotée", "whispered vocals"],
-      ["Autotune", "auto-tuned vocals"], ["Harmonies", "layered harmonies"],
+      ["Grave", "deep low vocals"], ["Falsetto", "falsetto"], ["Rappée", "rap delivery"], ["Rap rapide", "double-time rap, precise diction"],
+      ["Chuchotée", "whispered vocals"], ["Voix sèche, proche du micro", "dry close-mic vocals"], ["Autotune", "auto-tuned vocals"],
+      ["Harmonies", "layered harmonies"],
     ],
     langue: [["Français", "sung in french"], ["Anglais", "sung in english"]],
     instruments: [
@@ -254,15 +359,15 @@
       ["Batterie live", "live drums"], ["Boîte à rythmes", "drum machine"], ["Synthés", "synthesizers"],
       ["Nappes de synthé", "lush synth pads"], ["Cordes", "string section"], ["Violon", "violin"], ["Violoncelle", "cello"],
       ["Cuivres", "brass section"], ["Saxophone", "saxophone"], ["Trompette", "trumpet"], ["Accordéon", "accordion"],
-      ["Orgue", "hammond organ"], ["Ukulélé", "ukulele"], ["Flûte", "flute"], ["Harpe", "harp"], ["Banjo", "banjo"],
-      ["Percussions", "hand percussion"],
+      ["Orgue", "hammond organ"], ["Rhodes", "rhodes piano"], ["Ukulélé", "ukulele"], ["Flûte", "flute"], ["Harpe", "harp"],
+      ["Banjo", "banjo"], ["Percussions", "hand percussion"],
     ],
     prod: [
       ["Années 60", "60s"], ["Années 70", "70s"], ["Années 80", "80s"], ["Années 90", "90s"], ["Années 2000", "2000s"],
       ["Moderne et soignée", "polished modern production"], ["Lo-fi", "lo-fi texture"], ["Live", "live recording"],
-      ["Analogique chaleureux", "warm analog production"], ["Brut", "raw gritty production"],
-      ["Grande réverbe", "spacious reverb"], ["Cinématique", "cinematic"], ["Minimaliste", "minimal arrangement"],
-      ["Montée en puissance", "building intensity"],
+      ["Analogique chaleureux", "warm analog production"], ["Bande magnétique", "analog tape warmth"],
+      ["Craquements de vinyle", "vinyl crackle"], ["Brut", "raw gritty production"], ["Grande réverbe", "spacious reverb"],
+      ["Cinématique", "cinematic"], ["Minimaliste", "minimal arrangement"], ["Montée en puissance", "building intensity"],
     ],
     exclure: [
       ["Batterie", "drums"], ["Guitare électrique", "electric guitar"], ["Solo de guitare", "guitar solo"],
@@ -270,22 +375,136 @@
       ["Voix masculine", "male vocals"], ["Voix féminine", "female vocals"], ["Piano", "piano"], ["Rap", "rap"],
     ],
   };
-  const LIMITES = { genres: 2, moods: 3, voix: 1, chant: 2, langue: 1, instruments: 4, prod: 3, exclure: 6 };
+
+  // Description de style par artiste (le nom n'apparaît jamais dans le prompt)
+  const ARTISTES = [
+    ["International", [
+      ["Adele", "soul, torch lounge, powerful female vocals"], ["Amy Winehouse", "soul, jazz, torch lounge, female vocals"],
+      ["Billie Eilish", "dark pop, minimalist, haunting female vocals"], ["Bob Marley", "reggae, chill, peaceful male vocals"],
+      ["Bon Iver", "indie folk, ethereal, gentle male vocals"], ["Bruno Mars", "funk, dance pop, groovy male vocals"],
+      ["Coldplay", "atmospheric rock, melodic, emotional vocals"], ["Daft Punk", "electronic, futuristic, robotic vocoder vocals"],
+      ["David Bowie", "glam rock, eclectic, theatrical male vocals"], ["Dua Lipa", "disco pop, dance, energetic female vocals"],
+      ["Ed Sheeran", "acoustic folk pop, personal storytelling, male vocals"], ["Florence + The Machine", "indie rock, dramatic, soaring female vocals"],
+      ["Frank Ocean", "neo-soul, introspective male vocals"], ["Imagine Dragons", "anthemic rock, strong male vocals"],
+      ["Kendrick Lamar", "hip hop, storytelling, lyrical male vocals"], ["Lana Del Rey", "cinematic pop, sadcore, nostalgic female vocals"],
+      ["Linkin Park", "nu metal, emotional, intense male vocals"], ["Metallica", "heavy metal, intense, powerful male vocals"],
+      ["Michael Jackson", "dance pop, funky groove, powerful male vocals"], ["Nirvana", "grunge, dark, raw male vocals"],
+      ["SZA", "r&b, neo-soul, deep female vocals"], ["Tame Impala", "psychedelic rock, dreamy male vocals"],
+      ["Taylor Swift", "pop, emotional folk, storytelling female vocals"], ["The Weeknd", "dark cinematic r&b, smooth male vocals"],
+      ["Travis Scott", "atmospheric rap, dark trap, male vocals"], ["Whitney Houston", "soulful pop, r&b, powerful female vocals"],
+    ]],
+    ["France et francophonie", [
+      ["Air", "downtempo, dreamy, vintage synths, vocoder vocals"], ["Angèle", "minimalist electro-pop, ironic, soft female vocals"],
+      ["Aya Nakamura", "afropop, french r&b, zouk influence, confident female vocals"], ["Céline Dion", "power ballad, orchestral pop, powerful female vocals"],
+      ["Christine and the Queens", "80s synth-pop, elegant, androgynous vocals"], ["Édith Piaf", "1940s french chanson, accordion, vibrato female vocals"],
+      ["Gims", "french urban pop, catchy, smooth male vocals"], ["Indochine", "french new wave, synth rock, emotional male vocals"],
+      ["Johnny Hallyday", "french rock, anthemic, raspy powerful male vocals"], ["Jul", "french rap, festive club beats, auto-tuned male vocals"],
+      ["Justice", "french electro, distorted synths, disco grooves"], ["Mylène Farmer", "dark synth-pop, mysterious, airy female vocals"],
+      ["Orelsan", "french rap, narrative storytelling, electronic beats, male vocals"], ["PNL", "cloud rap, melancholic, auto-tuned male vocals"],
+      ["Serge Gainsbourg", "60s french pop, spoken word, orchestral, deep male vocals"], ["Stromae", "electro chanson, dark danceable beats, theatrical male vocals"],
+      ["Zaz", "jazz manouche, french chanson, raspy female vocals"],
+    ]],
+  ];
+  const STYLE_ARTISTE = Object.fromEntries(ARTISTES.flatMap(([, liste]) => liste));
+
+  const LIMITES = { genres: 2, contre: 2, oxy: 1, moods: 3, voix: 1, chant: 2, langue: 1, instruments: 4, prod: 3, exclure: 6 };
+
   const STRUCTURES = [
     ["classique", "Classique (couplets, pré-refrain, refrain, pont)",
-      ["Intro", "Verse 1", "Pre-Chorus", "Chorus", "Verse 2", "Pre-Chorus", "Chorus", "Bridge", "Final Chorus", "Outro"]],
-    ["refrain", "Refrain d'abord (accroche rapide)",
-      ["Intro", "Chorus", "Verse 1", "Chorus", "Verse 2", "Chorus", "Outro"]],
-    ["recit", "Récit (l'histoire avant le refrain)",
-      ["Intro", "Verse 1", "Verse 2", "Chorus", "Verse 3", "Bridge", "Final Chorus", "Outro"]],
-    ["electro", "Électro (montée et drop)",
-      ["Intro", "Verse", "Build", "Drop", "Break", "Build", "Drop", "Outro"]],
-    ["instrumental", "Instrumental (sans paroles)",
-      ["Intro", "Instrumental", "Break", "Instrumental", "Outro"]],
+      ["Intro", "Verse 1", "Pre-Chorus", "Chorus", "Verse 2", "Pre-Chorus", "Chorus", "Bridge", "Final Chorus", "FIN"]],
+    ["refrain", "Refrain d'abord (accroche rapide)", ["Intro", "Chorus", "Verse 1", "Chorus", "Verse 2", "Chorus", "FIN"]],
+    ["recit", "Récit (l'histoire avant le refrain)", ["Intro", "Verse 1", "Verse 2", "Chorus", "Verse 3", "Bridge", "Final Chorus", "FIN"]],
+    ["rap", "Rap / trap (avec hook)", ["Intro", "Hook", "Verse 1", "Hook", "Verse 2", "Hook", "FIN"]],
+    ["edm", "Électro (build-up et drop)", ["Intro", "Verse 1", "Build-up", "Drop", "Breakdown", "Build-up", "Drop", "FIN"]],
+    ["rupture", "Rupture (pour casser la routine)",
+      ["Instrumental Intro", "Verse 1", "Pre-Chorus", "Chorus", "Post-Chorus", "Beat Switch", "Verse 2", "Bridge", "Final Chorus", "FIN"]],
+    ["faux", "Faux départ (commence par la fin)", ["Outro*", "Verse 1", "Chorus", "Verse 2", "Chorus", "Bridge", "Final Chorus", "FIN"]],
+    ["instrumental", "Instrumental (sans paroles)", ["Intro", "Instrumental", "Breakdown", "Build-up", "Instrumental", "FIN"]],
   ];
-  const SANS_PAROLES = new Set(["Intro", "Outro", "Instrumental", "Break", "Build", "Drop"]);
+  const FINS = [["Outro", "Outro (fin classique)"], ["Fade Out", "Fade Out (fondu)"], ["Finale", "Finale (fin grandiose)"],
+                ["Coda", "Coda (rappel du thème)"], ["End", "End (arrêt net)"]];
+  const INDICATIONS = {
+    "Intro": "atmospheric, instrumental", "Instrumental Intro": "minimal, eerie atmosphere", "Verse": "intimate, sparse arrangement",
+    "Pre-Chorus": "tension build", "Chorus": "full energy, layered harmonies", "Final Chorus": "biggest energy, wide harmonies",
+    "Hook": "catchy, repeated", "Post-Chorus": "minimal bassline, chant", "Bridge": "stripped back, new perspective",
+    "Beat Switch": "unexpected half-time rhythm", "Build-up": "rising synths, snare roll", "Drop": "heavy bass, full beat",
+    "Breakdown": "no kick, ambient pads", "Instrumental": "melodic solo", "Outro": "calm, last line",
+    "Fade Out": "gradual fade", "Finale": "grand, powerful ending", "Coda": "recall of the main theme",
+  };
+  const PLACEHOLDER = {
+    "Chorus": ["(ton refrain)", "(ton refrain)"], "Final Chorus": ["(ton refrain)", "(ton refrain)"], "Hook": ["(ton hook)", "(ton hook)"],
+    "Post-Chorus": ["(une phrase courte, répétée)"], "Bridge": ["(un changement de point de vue)", "(un changement de point de vue)"],
+    "Verse": ["(tes paroles)", "(tes paroles)"], "Pre-Chorus": ["(la montée vers le refrain)"],
+    "Outro": ["(facultatif : une dernière phrase)"], "Outro*": ["(une phrase chuchotée)"], "Finale": ["(facultatif : une dernière phrase)"],
+  };
+
+  const BALISES = [
+    ["Respirations et proximité", [
+      ["[breath – close, soft inhale]", "Respiration légère et intime, très proche du micro."],
+      ["[breath – sharp inhale, emotional tension]", "Inspiration marquée, pour créer de la tension."],
+      ["[breath – shaky exhale, fragile tone]", "Souffle tremblant, pour un moment vulnérable."],
+      ["[breath – rhythmic short breaths]", "Petites respirations régulières, style trap ou parlé."],
+    ]],
+    ["Imperfections humaines", [
+      ["[vox – slight crack on highs]", "Petite cassure naturelle dans les aigus."],
+      ["[vox – subtle pitch drift]", "Micro-écart de justesse, très humain."],
+      ["[vox – breathy imperfections]", "Souffle irrégulier, texture organique."],
+      ["[vox – soft rasp on words]", "Léger grain rugueux sur certaines syllabes."],
+    ]],
+    ["Attaque et articulation", [
+      ["[vox – loose articulation, casual tone]", "Diction relâchée, très parlée."],
+      ["[vox – firm attack, controlled push]", "Attaque nette, pour donner du relief."],
+      ["[vox – delayed consonants]", "Consonnes un peu en retard, effet fatigué, fin de nuit."],
+    ]],
+    ["Fragilité et émotion", [
+      ["[vox – trembling voice, emotional break]", "Voix qui tremble, rupture émotionnelle."],
+      ["[vox – whispery highs, airy lift]", "Aigus soufflés, très doux."],
+      ["[vox – low, tired delivery]", "Voix basse, fatiguée, intime."],
+    ]],
+    ["Instabilité et texture", [
+      ["[vox – micro-vibrato instability]", "Vibrato irrégulier, humain."],
+      ["[vox – uneven breath flow]", "Flux d'air instable, très réaliste."],
+      ["[vox – slight timing drag]", "Voix qui traîne légèrement derrière le tempo."],
+    ]],
+    ["Rythme et phrasé", [
+      ["[Staccato delivery]", "Débit haché, syllabes détachées."],
+      ["[Rapid-fire phrasing]", "Débit très rapide, à utiliser sur une ligne longue."],
+      ["[Sudden breath]", "Respiration soudaine qui coupe la phrase."],
+      ["[Rhythmic cadence change]", "Changement de cadence au milieu de la section."],
+      ["[Spoken word]", "Passage parlé plutôt que chanté."],
+    ]],
+    ["Effets plus marqués", [
+      ["[vox – broken whisper layers]", "Couches de chuchotements imparfaits, très cinématiques."],
+      ["[vox – gritty low growl]", "Grain grave et rugueux, pour la tension ou la colère."],
+      ["[vox – breath-pushed phrases]", "Phrases poussées par le souffle, effet dramatique."],
+      ["[A cappella]", "Voix seule, sans instruments."],
+    ]],
+  ];
+
+  const GLOSSAIRE = [
+    ["[Intro]", "Installe l'ambiance. Souvent instrumentale et courte, parfois un avant-goût du refrain."],
+    ["[Verse]", "Le couplet : il raconte l'histoire. Les paroles changent d'un couplet à l'autre, la mélodie reste proche."],
+    ["[Pre-Chorus]", "La montée entre le couplet et le refrain, pour créer l'attente."],
+    ["[Chorus]", "Le refrain, répété : il résume l'émotion ou le message, avec la mélodie la plus forte."],
+    ["[Hook]", "L'accroche ultime, la phrase qui reste en tête. En rap et en trap, il remplace souvent le refrain."],
+    ["[Post-Chorus]", "Un court passage juste après le refrain, souvent une phrase ou un gimmick répété."],
+    ["[Bridge]", "Le pont, souvent unique, après le 2e refrain : changement de perspective, de mélodie ou d'harmonie."],
+    ["[Build-up]", "La montée en tension avant un drop : synthés qui montent, roulements de caisse claire."],
+    ["[Drop]", "L'explosion après un build-up, en électro et en trap : beat, basse et synthés à fond."],
+    ["[Breakdown]", "Une cassure qui fait retomber l'énergie, souvent sans grosse caisse, avant de relancer."],
+    ["[Break]", "Une pause ou rupture rythmique, pour reprendre son souffle."],
+    ["[Instrumental]", "Une section sans voix, pour laisser respirer le morceau."],
+    ["[Interlude]", "Une pause atmosphérique, instrumentale ou parlée, pour faire la transition."],
+    ["[Beat Switch]", "Un changement de rythme inattendu au milieu du morceau."],
+    ["[Outro]", "La conclusion : elle ferme le récit, chantée ou instrumentale."],
+    ["[Fade Out]", "La musique disparaît progressivement."],
+    ["[Finale]", "Une conclusion spectaculaire, puissante."],
+    ["[Coda]", "Une fin ajoutée qui rappelle le thème principal, héritée de la musique classique."],
+  ];
+
   const MAX_STYLE = 1000;
 
+  // ---------- Outils ----------
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const rnd = a => a[Math.floor(Math.random() * a.length)];
@@ -295,20 +514,70 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
   const VIDE = () => ({
-    genres: [], moods: [], voix: [], chant: [], langue: ["sung in french"], instruments: [], prod: [], exclure: [],
-    genreLibre: "", libre: "", exclureLibre: "", bpm: 110, bpmOn: true, bpmTouche: false, structure: "classique", theme: ""
+    genres: [], contre: [], oxy: [], moods: [], voix: [], chant: [], langue: ["sung in french"], instruments: [], prod: [], exclure: [],
+    genreLibre: "", libre: "", exclureLibre: "", inspi: "", bpm: 110, bpmOn: true, bpmTouche: false,
+    structure: "classique", fin: "Outro", cues: false, theme: ""
   });
-  let etat = Object.assign(VIDE(), store.get("prompt.etat", {}));
+  const LONGUEURS = { genreLibre: 120, libre: 200, exclureLibre: 200, theme: 200, inspi: 60, structure: 20, fin: 20 };
+
+  // Nettoie un état venu du stockage ou d'un lien partagé
+  function nettoyer(brut) {
+    const e = VIDE();
+    if (!brut || typeof brut !== "object") return e;
+    for (const g of Object.keys(LIMITES)) {
+      if (!Array.isArray(brut[g])) continue;
+      const permis = new Set(DATA[g].map(x => x[1]));
+      e[g] = brut[g].filter(v => permis.has(v)).slice(0, LIMITES[g]);
+    }
+    for (const [k, max] of Object.entries(LONGUEURS)) if (typeof brut[k] === "string") e[k] = brut[k].slice(0, max);
+    if (!STYLE_ARTISTE[e.inspi]) e.inspi = "";
+    if (!STRUCTURES.some(s => s[0] === e.structure)) e.structure = "classique";
+    if (!FINS.some(f => f[0] === e.fin)) e.fin = "Outro";
+    const bpm = Number(brut.bpm);
+    if (bpm >= 60 && bpm <= 200) e.bpm = Math.round(bpm);
+    for (const k of ["bpmOn", "bpmTouche", "cues"]) if (typeof brut[k] === "boolean") e[k] = brut[k];
+    return e;
+  }
+
+  function encoder(e) {
+    const octets = new TextEncoder().encode(JSON.stringify(e));
+    let bin = "";
+    octets.forEach(b => (bin += String.fromCharCode(b)));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decoder(txt) {
+    try {
+      const b64 = txt.replace(/-/g, "+").replace(/_/g, "/");
+      const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    } catch (e) { return null; }
+  }
+
+  // ---------- État initial (lien partagé, sinon dernière session) ----------
+  let etat;
+  let depuisLien = false;
+  const param = new URLSearchParams(location.search).get("p");
+  const partage = param ? decoder(param) : null;
+  if (partage) { etat = nettoyer(partage); depuisLien = true; }
+  else etat = nettoyer(store.get("prompt.etat", null));
+
   const instrumental = () => etat.voix[0] === "instrumental, no vocals";
   const genreBpm = en => (DATA.genres.find(g => g[1] === en) || [])[2];
 
-  // ----- Rendu des puces -----
+  // ---------- Rendu statique ----------
   document.querySelectorAll(".chips").forEach(box => {
-    const g = box.dataset.group;
-    box.innerHTML = DATA[g].map(([fr, en]) =>
+    box.innerHTML = DATA[box.dataset.group].map(([fr, en]) =>
       '<button type="button" class="chip" aria-pressed="false" data-en="' + esc(en) + '">' + esc(fr) + '</button>').join("");
   });
+  $("inspi").innerHTML = '<option value="">Aucune inspiration</option>' + ARTISTES.map(([groupe, liste]) =>
+    '<optgroup label="' + esc(groupe) + '">' + liste.map(([nom]) => '<option value="' + esc(nom) + '">' + esc(nom) + '</option>').join("") + '</optgroup>').join("");
   $("structure").innerHTML = STRUCTURES.map(([id, label]) => '<option value="' + id + '">' + esc(label) + '</option>').join("");
+  $("fin").innerHTML = FINS.map(([id, label]) => '<option value="' + esc(id) + '">' + esc(label) + '</option>').join("");
+  $("tag-box").innerHTML = BALISES.map(([cat, liste], i) =>
+    '<details' + (i === 0 ? ' open' : '') + '><summary>' + esc(cat) + '</summary><div class="tags">' +
+    liste.map(([tag, desc]) => '<button type="button" class="tag" data-tag="' + esc(tag) + '"><code>' + esc(tag) + '</code><span>' + esc(desc) + '</span></button>').join("") +
+    '</div></details>').join("");
+  $("gloss").innerHTML = GLOSSAIRE.map(([t, d]) => '<dt>' + esc(t) + '</dt><dd>' + esc(d) + '</dd>').join("");
 
   function flash(msg) {
     $("flash").textContent = msg;
@@ -316,11 +585,21 @@
     flash.t = setTimeout(() => ($("flash").textContent = ""), 3500);
   }
 
-  // ----- Calcul des sorties -----
+  // ---------- Calcul des sorties ----------
+  function inspiration() {
+    const d = STYLE_ARTISTE[etat.inspi];
+    if (!d) return [];
+    let parts = d.split(",").map(s => s.trim()).filter(Boolean);
+    if (etat.voix.length) parts = parts.filter(p => !/vocals?|vocoder/i.test(p));
+    return parts;
+  }
+  function aUnGenre() { return etat.genres.length || etat.genreLibre.trim() || etat.oxy.length || etat.inspi; }
+
   function styleTexte() {
+    if (!aUnGenre()) return "";
     const parts = [];
     if (etat.genreLibre.trim()) parts.push(etat.genreLibre.trim());
-    parts.push(...etat.genres, ...etat.moods, ...etat.voix);
+    parts.push(...etat.genres, ...etat.oxy, ...inspiration(), ...etat.contre, ...etat.moods, ...etat.voix);
     if (!instrumental()) parts.push(...etat.chant, ...etat.langue);
     parts.push(...etat.instruments, ...etat.prod);
     if (etat.bpmOn) parts.push(etat.bpm + " BPM");
@@ -335,11 +614,28 @@
   }
   function structureTexte() {
     const s = STRUCTURES.find(x => x[0] === etat.structure) || STRUCTURES[0];
-    return s[2].map(tag => {
-      if (SANS_PAROLES.has(tag)) return "[" + tag + "]";
-      const ligne = /Chorus/.test(tag) ? "(ton refrain)" : "(tes paroles)";
-      return "[" + tag + "]\n" + ligne + "\n" + ligne;
+    return s[2].map(brut => {
+      const tag = brut === "FIN" ? etat.fin : brut.replace("*", "");
+      const base = tag.replace(/ \d+$/, "");
+      let cue = etat.cues ? INDICATIONS[base] || "" : "";
+      if (brut === "Outro*") cue = "a cappella whisper, vinyl crackle";
+      const tete = "[" + tag + (cue ? ": " + cue : "") + "]";
+      const lignes = PLACEHOLDER[brut] || PLACEHOLDER[base] || [];
+      return [tete, ...lignes].join("\n");
     }).join("\n\n");
+  }
+  function toutTexte() {
+    const blocs = [];
+    const st = styleTexte(), ex = exclureTexte();
+    if (st) blocs.push("Style :\n" + st);
+    if (ex) blocs.push("À exclure :\n" + ex);
+    blocs.push("Structure (Lyrics) :\n" + structureTexte());
+    return blocs.join("\n\n");
+  }
+  function lienPartage() {
+    const e = Object.assign({}, etat);
+    delete e.bpmTouche;
+    return location.origin + location.pathname + "?p=" + encoder(e);
   }
 
   function setBox(id, texte, vide) {
@@ -348,7 +644,7 @@
     el.classList.toggle("empty", !texte);
   }
 
-  // ----- Rendu général -----
+  // ---------- Rendu dynamique ----------
   function rendre() {
     document.querySelectorAll(".chips").forEach(box => {
       const g = box.dataset.group;
@@ -364,12 +660,15 @@
     $("genre-libre").value = etat.genreLibre;
     $("libre").value = etat.libre;
     $("exclure-libre").value = etat.exclureLibre;
+    $("inspi").value = etat.inspi;
     $("bpm").value = etat.bpm;
     $("bpm-out").textContent = etat.bpm + " BPM";
     $("bpm-on").checked = etat.bpmOn;
     $("structure").value = etat.structure;
+    $("fin").value = etat.fin;
+    $("cues").checked = etat.cues;
 
-    const style = etat.genres.length || etat.genreLibre.trim() ? styleTexte() : "";
+    const style = styleTexte();
     setBox("out-style", style, "Choisis au moins un genre pour commencer.");
     const n = style.length;
     $("meter").textContent = n + " / " + MAX_STYLE;
@@ -381,16 +680,22 @@
     setBox("out-exclure", ex, "Rien à exclure pour l'instant.");
     setBox("out-structure", structureTexte(), "");
 
-    $("theme").hidden = !etat.theme;
-    $("theme").innerHTML = etat.theme ? "<b>Thème de ton tirage :</b> " : "";
-    if (etat.theme) $("theme").append(etat.theme + ". À glisser dans tes paroles !");
+    const th = $("theme");
+    th.hidden = !etat.theme;
+    th.textContent = "";
+    if (etat.theme) {
+      const b = document.createElement("b");
+      b.textContent = "Thème de ton tirage : ";
+      th.append(b, etat.theme + ". À glisser dans tes paroles !");
+    }
 
     document.querySelector('[data-copy="style"]').disabled = !style;
     document.querySelector('[data-copy="exclure"]').disabled = !ex;
+    $("share").disabled = !style;
     store.set("prompt.etat", etat);
   }
 
-  // ----- Interactions -----
+  // ---------- Interactions ----------
   document.querySelector(".choices").addEventListener("click", e => {
     const b = e.target.closest(".chip");
     if (!b || b.disabled) return;
@@ -399,7 +704,7 @@
     const liste = etat[g];
     const i = liste.indexOf(en);
     if (i >= 0) {
-      if (g === "langue" || g === "voix") liste.length = 0; else liste.splice(i, 1);
+      if (LIMITES[g] === 1) liste.length = 0; else liste.splice(i, 1);
     } else {
       if (LIMITES[g] === 1) liste.length = 0;
       liste.push(en);
@@ -419,16 +724,21 @@
   [["genre-libre", "genreLibre"], ["libre", "libre"], ["exclure-libre", "exclureLibre"]].forEach(([id, cle]) => {
     $(id).addEventListener("input", e => { etat[cle] = e.target.value; rendre(); });
   });
+  $("inspi").addEventListener("change", e => { etat.inspi = e.target.value; rendre(); });
   $("bpm").addEventListener("input", e => { etat.bpm = Number(e.target.value); etat.bpmTouche = true; rendre(); });
   $("bpm-on").addEventListener("change", e => { etat.bpmOn = e.target.checked; rendre(); });
   $("structure").addEventListener("change", e => { etat.structure = e.target.value; rendre(); });
+  $("fin").addEventListener("change", e => { etat.fin = e.target.value; rendre(); });
+  $("cues").addEventListener("change", e => { etat.cues = e.target.checked; rendre(); });
 
   $("reset").addEventListener("click", () => { etat = VIDE(); rendre(); flash("C'est reparti de zéro."); });
 
   $("random").addEventListener("click", () => {
     const g = rnd(DATA.genres);
     const e = VIDE();
-    e.genres = Math.random() < 0.3 ? [g[1], rnd(DATA.genres.filter(x => x !== g))[1]] : [g[1]];
+    e.genres = [g[1]];
+    if (Math.random() < 0.6) e.contre = [rnd(DATA.contre)[1]];
+    else if (Math.random() < 0.5) e.oxy = [rnd(DATA.oxy)[1]];
     e.moods = melange(DATA.moods).slice(0, 2).map(x => x[1]);
     e.voix = [Math.random() < 0.12 ? "instrumental, no vocals" : rnd(DATA.voix.slice(0, 4))[1]];
     e.chant = [rnd(DATA.chant)[1]];
@@ -436,7 +746,9 @@
     e.prod = melange(DATA.prod).slice(0, Math.random() < 0.5 ? 1 : 2).map(x => x[1]);
     e.bpm = Math.max(60, Math.min(200, g[2] + Math.round(Math.random() * 16 - 8)));
     e.structure = e.voix[0] === "instrumental, no vocals" ? "instrumental"
-      : ["house", "techno", "drum and bass"].includes(g[1]) ? "electro" : rnd(["classique", "refrain", "recit"]);
+      : ["house", "techno", "drum and bass"].includes(g[1]) ? "edm"
+      : ["trap", "drill", "french rap"].includes(g[1]) ? "rap" : rnd(["classique", "refrain", "recit", "rupture"]);
+    e.cues = Math.random() < 0.5;
     etat = e;
     rendre();
     flash("Nouveau mélange ! Garde ce qui te plaît et ajuste le reste.");
@@ -445,15 +757,20 @@
   $("from-roulette").addEventListener("click", () => {
     const t = store.get("roulette.current", null);
     if (!t || !t.styles) { flash("Fais d'abord un tirage sur la Roulette à Idées."); return; }
-    etat.genreLibre = String(t.styles).replace(/ × /g, ", ");
+    etat.genreLibre = String(t.styles).replace(/ × /g, ", ").slice(0, 120);
     etat.genres = [];
-    etat.theme = t.persos && t.films ? t.persos + " × " + t.films : "";
+    etat.theme = t.persos && t.films ? String(t.persos + " × " + t.films).slice(0, 200) : "";
     rendre();
     flash("Style de ta roulette repris : « " + t.styles + " ».");
   });
 
-  function copier(txt, bouton) {
-    const ok = () => { const l = bouton.textContent; bouton.textContent = "Copié !"; setTimeout(() => (bouton.textContent = l), 1400); };
+  function copier(txt, bouton, message) {
+    const ok = () => {
+      if (message) flash(message);
+      if (bouton && !bouton.classList.contains("tag")) {
+        const l = bouton.textContent; bouton.textContent = "Copié !"; setTimeout(() => (bouton.textContent = l), 1400);
+      }
+    };
     const secours = () => {
       const ta = document.createElement("textarea");
       ta.value = txt; document.body.appendChild(ta); ta.select();
@@ -464,13 +781,20 @@
     else secours();
   }
   document.querySelector(".result").addEventListener("click", e => {
-    const b = e.target.closest("[data-copy]");
+    const b = e.target.closest("button");
     if (!b || b.disabled) return;
+    if (b.id === "copy-all") return copier(toutTexte(), b, "Prompt complet copié.");
+    if (b.id === "share") return copier(lienPartage(), b, "Lien copié : colle-le sur Discord pour partager ton prompt.");
     const quoi = b.dataset.copy;
-    copier(quoi === "style" ? styleTexte() : quoi === "exclure" ? exclureTexte() : structureTexte(), b);
+    if (quoi) copier(quoi === "style" ? styleTexte() : quoi === "exclure" ? exclureTexte() : structureTexte(), b);
+  });
+  $("tag-box").addEventListener("click", e => {
+    const b = e.target.closest(".tag");
+    if (b) copier(b.dataset.tag, b, "Copié : " + b.dataset.tag);
   });
 
   rendre();
+  if (depuisLien) flash("Prompt partagé chargé. Modifie-le à ta guise !");
 }
 </script>
 </body>
