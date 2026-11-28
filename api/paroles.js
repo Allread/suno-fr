@@ -8,17 +8,24 @@
 
 const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
 
-// Modèles essayés dans l'ordre : si l'un est refusé (hors offre gratuite, saturé…),
-// on passe au suivant. Modifiable sans toucher au code via PAROLES_MODELES.
-const MODELES_DEFAUT = ["google/gemini-3.8-flash", "deepseek/deepseek-v4.1-flash-1017", "google/gemini-3.5-flash-lite", "nvidia/nemotron-3.5-lightning-free"];
+// Modèles essayés dans l'ordre, au format « modèle@effort de réflexion ». Si l'un est
+// refusé, saturé ou ne rend rien, on passe au suivant. Par défaut : des modèles de
+// l'offre gratuite d'AI Gateway (les modèles payants y sont refusés). Avec des crédits
+// achetés, PAROLES_MODELES permet d'en mettre d'autres, ex. « google/gemini-3.8-flash@low ».
+const MODELES_DEFAUT = ["nvidia/nemotron-3.5-lightning-free@low", "nvidia/nemotron-3.5-lightning-free@none", "recursive/flint-v1.0@low"];
+const EFFORTS = new Set(["none", "minimal", "low", "medium", "high"]);
+function lireModele(entree) {
+  const [id, effort] = String(entree).trim().split("@");
+  return { id, effort: EFFORTS.has(effort) ? effort : "low" };
+}
 
 const nombre = (v, d) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
 const PAR_HEURE = nombre(process.env.PAROLES_PAR_HEURE, 6);      // générations par IP et par heure
 const MAX_JOUR = nombre(process.env.PAROLES_MAX_JOUR, 300);      // générations par jour et par instance
 const ECART_MS = 15 * 1000;                                      // délai minimal entre deux demandes d'une même IP
 const HEURE_MS = 60 * 60 * 1000;
-const DELAI_MODELE_MS = 20 * 1000;                               // délai maximal pour un modèle
-const DELAI_TOTAL_MS = 45 * 1000;                                // au-delà, on n'essaie plus d'autre modèle
+const DELAI_MODELE_MS = 30 * 1000;                               // délai maximal pour un modèle
+const DELAI_TOTAL_MS = 40 * 1000;                                // au-delà, on n'essaie plus d'autre modèle
 
 const parIp = new Map();            // ip -> [horodatages des générations de l'heure]
 let jour = { cle: "", total: 0 };   // compteur global de la journée
@@ -110,20 +117,20 @@ function ipDe(req) {
   return String(req.headers["x-forwarded-for"] || req.headers["x-real-ip"] || "").split(",")[0].trim() || "inconnue";
 }
 
-async function appelerModele(modele, messages, jeton) {
+async function appelerModele({ id, effort }, messages, jeton, delai) {
   const ctrl = new AbortController();
-  const minuteur = setTimeout(() => ctrl.abort(), DELAI_MODELE_MS);
+  const minuteur = setTimeout(() => ctrl.abort(), delai);
   try {
     const r = await fetch(ENDPOINT, {
       method: "POST",
       signal: ctrl.signal,
       headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: modele,
+        model: id,
         messages,
-        max_tokens: 3000,
+        max_tokens: effort === "none" ? 2000 : 5000,      // la réflexion compte dans ce plafond
         temperature: 0.9,
-        reasoning: { effort: "low", exclude: true }
+        reasoning: { effort, exclude: true }
       })
     });
     const corps = await r.json().catch(() => null);
@@ -190,17 +197,23 @@ async function handler(req, res) {
     { role: "system", content: CONSIGNES },
     { role: "user", content: messageUtilisateur({ style, sujet, langue, plan }) }
   ];
-  const modeles = (process.env.PAROLES_MODELES || "").split(",").map(s => s.trim()).filter(Boolean);
+  const liste = (process.env.PAROLES_MODELES || "").split(",").map(s => s.trim()).filter(Boolean);
   let dernier = 0;
   let pasActive = false;
-  for (const modele of modeles.length ? modeles : MODELES_DEFAUT) {
-    if (Date.now() - maintenant > DELAI_TOTAL_MS) break;
-    const { statut, corps } = await appelerModele(modele, messages, jeton);
+  for (const modele of (liste.length ? liste : MODELES_DEFAUT).map(lireModele)) {
+    const reste = DELAI_TOTAL_MS - (Date.now() - maintenant);
+    if (reste < 5000) break;
+    const debut = Date.now();
+    const { statut, corps } = await appelerModele(modele, messages, jeton, Math.min(DELAI_MODELE_MS, reste));
     dernier = statut;
     if (statut === 200) {
       const choix = corps && corps.choices && corps.choices[0];
       const contenu = choix && choix.message && choix.message.content;
       const { titre, paroles } = lireReponse(typeof contenu === "string" ? contenu : "", plan);
+      const u = (corps && corps.usage) || {};
+      // Journal sans contenu : modèle, durée, fin et nombre de jetons, pour régler les réglages.
+      console.log("paroles", modele.id + "@" + modele.effort, (Date.now() - debut) + " ms", choix && choix.finish_reason,
+        "sortie " + (u.completion_tokens || 0), "réflexion " + ((u.completion_tokens_details || {}).reasoning_tokens || 0), "caractères " + paroles.length);
       if (paroles.length < 40) { dernier = 502; continue; }
       return repondre(200, {
         ok: true, titre, paroles,
@@ -209,7 +222,7 @@ async function handler(req, res) {
       });
     }
     const detail = corps && corps.error ? JSON.stringify(corps.error).slice(0, 300) : "";
-    console.error("AI Gateway a refusé", modele, statut, detail);
+    console.error("AI Gateway a refusé", modele.id + "@" + modele.effort, statut, (Date.now() - debut) + " ms", detail);
     if (statut === 401) break;      // jeton refusé : inutile d'essayer un autre modèle
     if (statut === 403 && /credit card/i.test(detail)) { pasActive = true; break; }   // crédit gratuit pas encore débloqué
   }

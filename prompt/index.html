@@ -930,7 +930,7 @@ On ira plus loin que la nuit</pre>
   async function ecrireParoles() {
     if (enCours || attenteIA > 0 || !aChanter()) return;
     enCours = true;
-    msgIA("L'IA écrit tes paroles, ça prend quelques secondes…", false);
+    msgIA("L'IA écrit tes paroles, ça peut prendre jusqu'à 30 secondes…", false);
     majBoutonIA();
     const plan = structureTexte();
     const ctrl = new AbortController();
