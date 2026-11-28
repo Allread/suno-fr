@@ -56,6 +56,11 @@
   .res-actions{display:flex; gap:6px; flex-wrap:wrap}
   .copy{font:inherit; font-size:.85rem; font-weight:bold; cursor:pointer; border:0; border-radius:999px; padding:7px 14px; min-height:36px; background:var(--line); color:var(--text)}
   .copy.gold{background:var(--gold); color:var(--bg)}
+  .fiche{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; padding:0; list-style:none}
+  .fiche li{font-size:.85rem; padding:5px 11px; border-radius:999px; background:#0d0a14; border:1px solid var(--line); color:var(--text)}
+  .fiche li span{color:var(--muted)}
+  .instru{margin:0 0 14px; font-size:.88rem; color:var(--muted)}
+  .instru b{color:var(--text); font-weight:normal}
   .direction{margin:0 0 14px; border:1px dashed var(--line); border-radius:12px}
   .direction > summary{cursor:pointer; padding:10px 14px; color:var(--gold); font-weight:bold; min-height:44px; list-style:none}
   .direction > summary::-webkit-details-marker{display:none}
@@ -99,7 +104,7 @@
 <main class="page">
   <section class="intro">
     <h1>Pars d'une chanson que tu aimes</h1>
-    <p>Donne le titre d'un morceau : l'IA en dégage l'esprit (énergie, groove, texture, émotion) puis compose une chanson originale dans la même veine, prête à coller dans Suno. Rien n'est copié : ni paroles, ni mélodie, ni nom d'artiste.</p>
+    <p>Donne le titre d'un morceau : l'IA en dégage l'esprit (énergie, groove, texture, émotion) puis compose une chanson originale dans la même veine, arrangement et interprétation compris, prête à coller dans Suno v6. Rien n'est copié : ni paroles, ni mélodie, ni nom d'artiste.</p>
   </section>
 
   <div class="insp">
@@ -136,7 +141,7 @@
         <ol>
           <li><b>L'analyse</b><span>Genre, texture, groove, voix, architecture : l'IA cherche pourquoi le morceau fonctionne.</span></li>
           <li><b>L'ADN</b><span>Elle garde un ou deux principes qui font son identité, et réinvente leur forme.</span></li>
-          <li><b>La création</b><span>Un nouveau sujet, un nouveau hook, des paroles naturelles : tu repars avec le titre, le style, les exclusions et les paroles.</span></li>
+          <li><b>La création</b><span>Un nouveau sujet, un nouveau hook, des paroles naturelles, un arrangement qui respire : tu repars avec le titre, le style, la fiche technique, les exclusions et les paroles balisées.</span></li>
         </ol>
       </section>
 
@@ -148,6 +153,8 @@
             <button class="copy gold" type="button" id="tout">Tout copier</button>
           </div>
         </div>
+        <ul class="fiche" id="r-fiche" aria-label="Fiche technique"></ul>
+        <p class="instru" id="r-instru"></p>
         <details class="direction" open>
           <summary>Direction artistique</summary>
           <ul id="r-direction"></ul>
@@ -162,7 +169,7 @@
           <p class="box" id="r-exclure"></p>
         </section>
         <section class="out">
-          <div class="out-head"><h3>Paroles <small>→ champ Lyrics, modifiables ici</small></h3><button class="copy gold" type="button" data-copy="paroles">Copier</button></div>
+          <div class="out-head"><h3>Paroles <small>→ champ Lyrics, fiche en tête comme le veut le conducteur, modifiables ici</small></h3><button class="copy gold" type="button" data-copy="paroles">Copier</button></div>
           <textarea id="r-paroles" spellcheck="false" aria-label="Paroles, modifiables"></textarea>
         </section>
         <div class="outils"><button class="copy" type="button" id="effacer">Effacer</button></div>
@@ -261,6 +268,24 @@
       $("r-titre").append(s);
     }
     $("copier-titre").hidden = !res.titre;
+    const fiche = $("r-fiche");
+    fiche.textContent = "";
+    for (const [nom, cle] of [["Genre", "genre"], ["Ambiance", "mood"], ["Tempo", "tempo"], ["Tonalité", "key"]]) {
+      if (!res[cle]) continue;
+      const li = document.createElement("li");
+      const sp = document.createElement("span");
+      sp.textContent = nom + " : ";
+      li.append(sp, res[cle]);
+      fiche.append(li);
+    }
+    fiche.hidden = !fiche.children.length;
+    $("r-instru").textContent = "";
+    if (res.instrumentation) {
+      const b = document.createElement("b");
+      b.textContent = "Instruments : ";
+      $("r-instru").append(b, res.instrumentation);
+    }
+    $("r-instru").hidden = !res.instrumentation;
     rendreDirection(res.direction);
     $("r-style").textContent = res.style;
     $("r-style-n").textContent = res.style.length + " / 1000 caractères";
@@ -307,7 +332,8 @@
     if (data && typeof data.restant === "number") store.set("inspiration.quota", { restant: data.restant, t: Date.now() });
     if (r && r.ok && data && data.ok && data.paroles && data.style) {
       const txt = (v, max) => String(v || "").slice(0, max);
-      res = { titre: txt(data.titre, 80), direction: txt(data.direction, 1500), style: txt(data.style, 1000), exclure: txt(data.exclure, 1000), paroles: txt(data.paroles, 5000), ref: chanson.slice(0, 120) };
+      res = { titre: txt(data.titre, 80), direction: txt(data.direction, 1500), style: txt(data.style, 1000), exclure: txt(data.exclure, 1000), paroles: txt(data.paroles, 5000), ref: chanson.slice(0, 120),
+        genre: txt(data.genre, 120), mood: txt(data.mood, 120), tempo: txt(data.tempo, 60), key: txt(data.key, 40), instrumentation: txt(data.instrumentation, 300) };
       store.set("inspiration.resultat", res);
       message(data.tronque ? "La fin des paroles a peut-être été coupée : relis la dernière partie." : "Voilà ! Colle le style, les exclusions et les paroles dans Suno, en mode Custom.", false);
       patienter(ECART);
