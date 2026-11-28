@@ -41,7 +41,18 @@ a{color:var(--gold)}
 .site-footer nav{display:flex; gap:16px; flex-wrap:wrap}
 .site-footer a{color:var(--muted)}
 
-@media (max-width:600px){
-  .nav{margin-left:0; width:100%}
-  .nav .btn{margin-left:auto}
+.nav-short{display:none}
+
+/* Mobile : en-tête compact, non collant */
+@media (max-width:700px){
+  .site-header{position:static}
+  .site-header .in{padding:8px 12px; gap:4px 10px}
+  .brand{font-size:1.05rem; min-height:40px}
+  .brand svg{width:28px; height:28px}
+  .join{order:2; margin-left:auto; padding:8px 16px; min-height:40px; font-size:.9rem}
+  .nav{order:3; width:100%; margin:0 -6px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:2px}
+  .nav::-webkit-scrollbar{display:none}
+  .nav a:not(.btn){white-space:nowrap; padding:6px 12px; min-height:40px; font-size:.95rem}
+  .nav-long{display:none}
+  .nav-short{display:inline}
 }
