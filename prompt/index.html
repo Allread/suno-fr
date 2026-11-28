@@ -93,6 +93,26 @@
   .vs-row{display:grid; grid-template-columns:minmax(0,140px) minmax(0,1fr); gap:10px; align-items:center}
   .vs-row span{font-size:.93rem; color:var(--text)}
   .vs-vide{margin:0; color:var(--muted); font-size:.9rem; font-style:italic}
+  .tool:disabled{opacity:.5; cursor:not-allowed}
+  .ia{margin-top:18px; padding:16px; border:1px solid var(--gold); border-radius:12px; background:#1a1428}
+  .ia h3{margin:0 0 4px; font-size:1.05rem; color:var(--gold)}
+  .ia .hint{margin:0 0 10px; font-size:.88rem; color:var(--muted)}
+  .champ{display:flex; flex-direction:column; gap:6px; font-size:.9rem; color:var(--muted)}
+  .ia-actions{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:12px}
+  .ia-quota{font-size:.85rem; color:var(--muted)}
+  .ia-msg{margin:10px 0 0; font-size:.9rem; color:var(--gold)}
+  .ia-msg:empty{display:none}
+  .ia-msg.err{color:#ff8a9a}
+  .ia-res{margin-top:14px}
+  .ia-titre{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px}
+  .ia-titre span{font-size:.88rem; color:var(--muted)}
+  .ia-titre b{font-size:1.05rem}
+  .ia textarea{
+    width:100%; min-height:240px; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:#0d0a14; color:var(--text);
+    font-family:inherit; font-size:16px; line-height:1.55; resize:vertical;
+  }
+  .ia-alerte{margin:6px 0 0; font-size:.88rem; color:#ff8a9a}
+  .ia-outils{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
   .exemple{display:grid; gap:16px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; margin:0 0 20px;
     background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 18px}
   .exemple p{margin:0 0 8px; color:var(--muted); font-size:.95rem}
@@ -358,6 +378,28 @@
               </div>
             </div>
           </details>
+          <div class="ia" id="ia">
+            <h3>Écrire les paroles avec l'IA</h3>
+            <p class="hint">L'IA suit ton style, ton plan et tes voix. Donne-lui un thème, ou laisse vide pour te laisser surprendre.</p>
+            <label class="champ">Thème de la chanson
+              <input type="text" id="sujet" maxlength="200" placeholder="ex. un dernier été au bord de la mer">
+            </label>
+            <div class="ia-actions">
+              <button class="tool main" type="button" id="ecrire">Écrire les paroles</button>
+              <span class="ia-quota" id="ia-quota"></span>
+            </div>
+            <p class="ia-msg" id="ia-msg" role="status" aria-live="polite"></p>
+            <div class="ia-res" id="ia-res" hidden>
+              <div class="ia-titre"><span>Titre proposé :</span> <b id="ia-titre"></b> <button class="copy" type="button" id="ia-copier-titre">Copier</button></div>
+              <textarea id="ia-paroles" rows="14" spellcheck="false" aria-label="Paroles générées, modifiables"></textarea>
+              <p class="ia-alerte" id="ia-perime" hidden>Tu as changé le plan ou les voix depuis : clique sur Régénérer pour en tenir compte.</p>
+              <div class="ia-outils">
+                <button class="copy gold" type="button" id="ia-copier">Copier les paroles</button>
+                <button class="copy" type="button" id="ia-effacer">Effacer</button>
+              </div>
+              <p class="note">Écrites par une IA : relis-les, adapte-les, fais-les tiennes. Tu peux les modifier directement ici.</p>
+            </div>
+          </div>
           <p class="hint" style="margin-top:16px">Toutes les balises, avec leur explication, sont dans l'onglet <a href="#balises" data-onglet-lien="balises">Balises vocales</a>.</p>
         </section>
       </div>
@@ -390,10 +432,15 @@
             <div class="out-head"><h3>À exclure <small>→ Advanced Options, Exclude</small></h3><button class="copy" type="button" data-copy="exclure">Copier</button></div>
             <p class="box" id="out-exclure"></p>
           </section>
-          <section class="out">
+          <section class="out" id="out-paroles-wrap" hidden>
+            <div class="out-head"><h3>Paroles <small>→ champ Lyrics</small></h3><button class="copy gold" type="button" data-copy="paroles">Copier</button></div>
+            <p class="box scrolly" id="out-paroles"></p>
+            <p class="note" id="out-titre"></p>
+          </section>
+          <section class="out" id="out-structure-wrap">
             <div class="out-head"><h3>Structure <small>→ champ Lyrics</small></h3><button class="copy" type="button" data-copy="structure">Copier</button></div>
             <p class="box scrolly" id="out-structure"></p>
-            <p class="note">Les lignes [entre crochets] guident Suno sans être chantées. Remplace les lignes (entre parenthèses) par tes paroles.</p>
+            <p class="note">Les lignes [entre crochets] guident Suno sans être chantées. Remplace les lignes (entre parenthèses) par tes paroles, ou fais-les écrire par l'IA à <a href="#" data-aller-etape="4">l'étape 4</a>.</p>
             <p class="note" id="theme" hidden></p>
           </section>
         </div>
@@ -689,9 +736,9 @@ On ira plus loin que la nuit</pre>
   const VIDE = () => ({
     genres: [], contre: [], oxy: [], moods: [], voix: [], chant: [], langue: ["sung in french"], instruments: [], prod: [], exclure: [],
     genreLibre: "", libre: "", exclureLibre: "", inspi: "", bpm: 110, bpmOn: true, bpmTouche: false,
-    structure: "classique", fin: "Outro", cues: false, theme: "", voixSections: {}
+    structure: "classique", fin: "Outro", cues: false, theme: "", sujet: "", voixSections: {}
   });
-  const LONGUEURS = { genreLibre: 120, libre: 200, exclureLibre: 200, theme: 200, inspi: 60, structure: 20, fin: 20 };
+  const LONGUEURS = { genreLibre: 120, libre: 200, exclureLibre: 200, theme: 200, sujet: 200, inspi: 60, structure: 20, fin: 20 };
 
   function nettoyer(brut) {
     const e = VIDE();
@@ -824,10 +871,96 @@ On ira plus loin que la nuit</pre>
   function toutTexte() {
     const blocs = [];
     const st = styleTexte(), ex = exclureTexte();
+    if (paroles && paroles.titre) blocs.push("Titre :\n" + paroles.titre);
     if (st) blocs.push("Style :\n" + st);
     if (ex) blocs.push("À exclure :\n" + ex);
-    blocs.push("Structure (Lyrics) :\n" + structureTexte());
+    blocs.push(paroles ? "Paroles (Lyrics) :\n" + paroles.paroles : "Structure (Lyrics) :\n" + structureTexte());
     return blocs.join("\n\n");
+  }
+
+  // ---------- Paroles écrites par l'IA ----------
+  let paroles = store.get("prompt.paroles", null);          // { titre, paroles, plan }
+  if (!paroles || typeof paroles.paroles !== "string" || !paroles.paroles) paroles = null;
+  let enCours = false, attenteIA = 0, minuteurIA = null;
+  const aChanter = () => !instrumental() && /^\(/m.test(structureTexte());
+  const langueIA = () => (etat.langue[0] === "sung in english" ? "en" : "fr");
+
+  function msgIA(texte, erreur) {
+    $("ia-msg").textContent = texte;
+    $("ia-msg").classList.toggle("err", !!erreur);
+  }
+  function majBoutonIA() {
+    const b = $("ecrire");
+    b.disabled = enCours || attenteIA > 0 || !aChanter();
+    b.setAttribute("aria-busy", enCours ? "true" : "false");
+    b.textContent = enCours ? "Écriture en cours…" : attenteIA > 0 ? "Patiente " + attenteIA + " s"
+      : paroles ? "Régénérer" : "Écrire les paroles";
+  }
+  function demarrerAttente(s) {
+    attenteIA = Math.min(Math.max(1, Math.ceil(s)), 120);
+    clearInterval(minuteurIA);
+    minuteurIA = setInterval(() => {
+      attenteIA--;
+      if (attenteIA <= 0) { attenteIA = 0; clearInterval(minuteurIA); }
+      majBoutonIA();
+    }, 1000);
+    majBoutonIA();
+  }
+  function rendreIA() {
+    majBoutonIA();
+    const q = store.get("prompt.paroles.quota", null);
+    let info = "";
+    if (instrumental()) info = "Pas de paroles pour un morceau instrumental.";
+    else if (!aChanter()) info = "Ce plan n'a rien à chanter : choisis-en un autre.";
+    else if (q && Date.now() - q.t < 3600 * 1000) info = q.restant ? "Encore " + q.restant + " génération" + (q.restant > 1 ? "s" : "") + " cette heure-ci." : "Plus de génération possible pour cette heure.";
+    $("ia-quota").textContent = info;
+
+    $("ia-res").hidden = !paroles;
+    $("out-paroles-wrap").hidden = !paroles;
+    $("out-structure-wrap").hidden = !!paroles;
+    if (!paroles) return;
+    $("ia-titre").textContent = paroles.titre || "sans titre";
+    $("ia-copier-titre").hidden = !paroles.titre;
+    if (document.activeElement !== $("ia-paroles") && $("ia-paroles").value !== paroles.paroles) $("ia-paroles").value = paroles.paroles;
+    $("ia-perime").hidden = paroles.plan === structureTexte();
+    setBox($("out-paroles"), paroles.paroles, "");
+    $("out-titre").textContent = paroles.titre ? "Titre proposé : " + paroles.titre : "";
+  }
+
+  async function ecrireParoles() {
+    if (enCours || attenteIA > 0 || !aChanter()) return;
+    enCours = true;
+    msgIA("L'IA écrit tes paroles, ça prend quelques secondes…", false);
+    majBoutonIA();
+    const plan = structureTexte();
+    const ctrl = new AbortController();
+    const minuteur = setTimeout(() => ctrl.abort(), 65000);
+    let r = null, data = null;
+    try {
+      r = await fetch("/api/paroles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: ctrl.signal,
+        body: JSON.stringify({ style: styleTexte(), sujet: etat.sujet.trim(), langue: langueIA(), plan })
+      });
+      data = await r.json().catch(() => null);
+    } catch (e) { r = null; }
+    clearTimeout(minuteur);
+    enCours = false;
+    if (data && typeof data.restant === "number") store.set("prompt.paroles.quota", { restant: data.restant, t: Date.now() });
+    if (r && r.ok && data && data.ok && data.paroles) {
+      paroles = { titre: String(data.titre || "").slice(0, 80), paroles: String(data.paroles).slice(0, 5000), plan };
+      store.set("prompt.paroles", paroles);
+      msgIA(data.tronque ? "Les paroles ont peut-être été coupées à la fin : relis la dernière partie."
+        : "Voilà ! Relis-les, puis copie-les dans le champ Lyrics de Suno.", false);
+      demarrerAttente(15);
+    } else {
+      msgIA(data && data.error ? data.error
+        : r ? "Le serveur a répondu avec une erreur (" + r.status + "). Réessaie dans un instant."
+        : "Pas de réponse du serveur. Vérifie ta connexion et réessaie.", true);
+      if (data && data.attente) demarrerAttente(data.attente);
+    }
+    rendre();
   }
   function lienPartage() {
     const e = Object.assign({}, etat);
@@ -891,6 +1024,7 @@ On ira plus loin que la nuit</pre>
     $("structure").value = etat.structure;
     $("fin").value = etat.fin;
     $("cues").checked = etat.cues;
+    if ($("sujet").value !== etat.sujet) $("sujet").value = etat.sujet;
     document.querySelectorAll(".step-tab").forEach(t => {
       const n = COMPTES[t.dataset.etape]();
       t.querySelector(".badge").textContent = n ? "· " + n : "";
@@ -924,6 +1058,7 @@ On ira plus loin que la nuit</pre>
 
     document.querySelectorAll('[data-copy="style"]').forEach(b => (b.disabled = !style));
     $("share").disabled = !style;
+    rendreIA();
     store.set("prompt.etat", etat);
   }
 
@@ -1014,10 +1149,31 @@ On ira plus loin que la nuit</pre>
     if (!a) return;
     e.preventDefault();
     onglet("generateur", true);
+    if ($("resultat").dataset.open === "true") $("toggle").click();
     etape(a.dataset.allerEtape, true);
   });
 
-  $("reset").addEventListener("click", () => { etat = VIDE(); ouverts.clear(); rendre(); etape(1); flash("C'est reparti de zéro."); });
+  $("sujet").addEventListener("input", e => { etat.sujet = e.target.value; rendre(); });
+  $("ecrire").addEventListener("click", ecrireParoles);
+  $("ia-paroles").addEventListener("input", e => {
+    if (!paroles) return;
+    paroles.paroles = e.target.value.slice(0, 5000);
+    store.set("prompt.paroles", paroles);
+    rendre();
+  });
+  $("ia-copier").addEventListener("click", e => paroles && copier(paroles.paroles, e.currentTarget, "Paroles copiées : colle-les dans le champ Lyrics de Suno.", "ia-msg"));
+  $("ia-copier-titre").addEventListener("click", e => paroles && copier(paroles.titre, e.currentTarget));
+  $("ia-effacer").addEventListener("click", () => {
+    paroles = null;
+    store.set("prompt.paroles", null);
+    msgIA("", false);
+    rendre();
+  });
+
+  $("reset").addEventListener("click", () => {
+    etat = VIDE(); ouverts.clear(); paroles = null; store.set("prompt.paroles", null); msgIA("", false);
+    rendre(); etape(1); flash("C'est reparti de zéro.");
+  });
 
   $("random").addEventListener("click", () => {
     const g = rnd(DATA.genres);
@@ -1047,6 +1203,7 @@ On ira plus loin que la nuit</pre>
     etat.genreLibre = String(t.styles).replace(/ × /g, ", ").slice(0, 120);
     etat.genres = [];
     etat.theme = t.persos && t.films ? String(t.persos + " × " + t.films).slice(0, 200) : "";
+    if (etat.theme) etat.sujet = etat.theme;
     document.querySelector('[data-adv="1"]').open = true;
     rendre();
     flash("Style de ta roulette repris : « " + t.styles + " ».");
@@ -1081,7 +1238,8 @@ On ira plus loin que la nuit</pre>
     if (b.id === "copy-all") return copier(toutTexte(), b, "Prompt complet copié.");
     if (b.id === "share") return copier(lienPartage(), b, "Lien copié : colle-le sur Discord pour partager ton prompt.");
     const quoi = b.dataset.copy;
-    if (quoi) copier(quoi === "style" ? styleTexte() : quoi === "exclure" ? exclureTexte() : structureTexte(), b);
+    if (quoi) copier(quoi === "style" ? styleTexte() : quoi === "exclure" ? exclureTexte()
+      : quoi === "paroles" ? (paroles ? paroles.paroles : "") : structureTexte(), b);
   });
   $("tag-box").addEventListener("click", e => {
     const b = e.target.closest(".tag");
@@ -1092,6 +1250,7 @@ On ira plus loin que la nuit</pre>
   if (etat.contre.length || etat.oxy.length || etat.inspi || etat.genreLibre) document.querySelector('[data-adv="1"]').open = true;
   if (etat.libre || etat.exclure.length || etat.exclureLibre) document.querySelector('[data-adv="3"]').open = true;
   if (etat.cues) document.querySelector('[data-adv="4"]').open = true;
+  if (!etat.sujet && etat.theme) etat.sujet = etat.theme;
   rendre();
   onglet(location.hash.slice(1), false);
   if (depuisLien) flash("Prompt partagé chargé. Modifie-le à ta guise !");
