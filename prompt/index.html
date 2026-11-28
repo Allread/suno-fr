@@ -89,6 +89,18 @@
   .adv-in{padding:2px 14px 16px}
   .adv-in .block:first-child{padding-top:12px}
   .next{margin-top:18px; display:flex; justify-content:flex-end}
+  .vs{display:grid; gap:8px}
+  .vs-row{display:grid; grid-template-columns:minmax(0,140px) minmax(0,1fr); gap:10px; align-items:center}
+  .vs-row span{font-size:.93rem; color:var(--text)}
+  .vs-vide{margin:0; color:var(--muted); font-size:.9rem; font-style:italic}
+  .exemple{display:grid; gap:16px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; margin:0 0 20px;
+    background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 18px}
+  .exemple p{margin:0 0 8px; color:var(--muted); font-size:.95rem}
+  .exemple p b{color:var(--text)}
+  .exemple pre{margin:0; padding:12px 14px; border-radius:10px; background:#0d0a14; font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:.86rem; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--text)}
+  .exemple pre .t{color:var(--gold)}
+  .exemple pre .c{color:var(--muted)}
 
   /* Résultat */
   .result{position:sticky; top:76px; max-height:calc(100vh - 92px); overflow:auto; background:var(--panel); border:2px solid var(--gold); border-radius:16px; padding:16px 18px}
@@ -172,6 +184,8 @@
     .step-tab .badge{position:absolute; top:4px; right:6px; font-size:.72rem}
     .step{padding:16px 14px}
     .row2{grid-template-columns:1fr}
+    .vs-row{grid-template-columns:1fr; gap:4px}
+    .exemple{grid-template-columns:1fr}
     .page-tabs button{padding:10px 8px; font-size:.92rem}
     .tool{font-size:.86rem; padding:7px 12px}
   }
@@ -331,6 +345,11 @@
               <label>Fin du morceau <select id="fin"></select></label>
             </div>
           </div>
+          <div class="block">
+            <h3>La voix, partie par partie</h3>
+            <p class="hint">Choisis comment chanter chaque partie : le générateur place la balise vocale entre tes lignes de paroles.</p>
+            <div class="vs" id="vs"></div>
+          </div>
           <details class="adv" data-adv="4">
             <summary>Options avancées</summary>
             <div class="adv-in">
@@ -339,7 +358,7 @@
               </div>
             </div>
           </details>
-          <p class="hint" style="margin-top:16px">Pour aller plus loin, pioche dans les <a href="#balises" data-onglet-lien="balises">balises vocales</a> et glisse-les entre tes lignes.</p>
+          <p class="hint" style="margin-top:16px">Toutes les balises, avec leur explication, sont dans l'onglet <a href="#balises" data-onglet-lien="balises">Balises vocales</a>.</p>
         </section>
       </div>
 
@@ -374,7 +393,7 @@
           <section class="out">
             <div class="out-head"><h3>Structure <small>→ champ Lyrics</small></h3><button class="copy" type="button" data-copy="structure">Copier</button></div>
             <p class="box scrolly" id="out-structure"></p>
-            <p class="note">Remplace les lignes entre parenthèses par tes paroles.</p>
+            <p class="note">Les lignes [entre crochets] guident Suno sans être chantées. Remplace les lignes (entre parenthèses) par tes paroles.</p>
             <p class="note" id="theme" hidden></p>
           </section>
         </div>
@@ -385,7 +404,21 @@
   <!-- ===== Balises vocales ===== -->
   <section id="p-balises" class="res-panel" role="tabpanel" aria-labelledby="tab-balises" hidden>
     <h2>Balises vocales</h2>
-    <p>Clique sur une balise pour la copier, puis colle-la entre deux lignes de tes paroles. Ce sont des suggestions : Suno les suit souvent, jamais à coup sûr. Une ou deux par section suffisent.</p>
+    <div class="exemple">
+      <div>
+        <p><b>Une balise vocale change la façon de chanter, pas les paroles.</b> Elle s'écrit entre crochets, dans le champ Lyrics, entre deux lignes de texte. Suno ne la chante pas : il l'applique aux lignes qui suivent.</p>
+        <p>C'est une suggestion, que Suno suit souvent mais jamais à coup sûr. Une ou deux par partie suffisent.</p>
+        <p>Le plus simple : choisis-les directement dans <a href="#" data-aller-etape="4">l'étape 4 du générateur</a>. Sinon, clique sur une balise ci-dessous pour la copier.</p>
+      </div>
+      <pre><span class="c">[Verse 1]</span>
+Je marche seul dans la ville endormie
+<span class="t">[breath – shaky exhale, fragile tone]</span>
+Et ton nom revient comme une pluie
+
+<span class="c">[Chorus]</span>
+<span class="t">[vox – firm attack, controlled push]</span>
+On ira plus loin que la nuit</pre>
+    </div>
     <p class="flash" id="flash-balises" role="status"></p>
     <div id="tag-box"></div>
   </section>
@@ -597,6 +630,7 @@
       ["[vox – broken whisper layers]", "Couches de chuchotements imparfaits, très cinématiques."],
       ["[vox – gritty low growl]", "Grain grave et rugueux, pour la tension ou la colère."],
       ["[vox – breath-pushed phrases]", "Phrases poussées par le souffle, effet dramatique."],
+      ["[Whispered]", "Chanté en chuchotant."],
       ["[A cappella]", "Voix seule, sans instruments."],
     ]],
   ];
@@ -622,6 +656,25 @@
     ["[Coda]", "Une fin ajoutée qui rappelle le thème principal, héritée de la musique classique."],
   ];
 
+  // Voix par partie : libellé en français et balise insérée
+  const VOIX_OPTIONS = [
+    ["", "Par défaut", ""],
+    ["intime", "Intime, tout près du micro", "[breath – close, soft inhale]"],
+    ["fragile", "Fragile, la voix tremble", "[vox – trembling voice, emotional break]"],
+    ["souffle", "Aigus soufflés, très doux", "[vox – whispery highs, airy lift]"],
+    ["chuchote", "Chuchotée", "[Whispered]"],
+    ["tension", "Tendue, inspiration marquée", "[breath – sharp inhale, emotional tension]"],
+    ["puissante", "Puissante, attaque nette", "[vox – firm attack, controlled push]"],
+    ["rugueuse", "Rugueuse et grave", "[vox – gritty low growl]"],
+    ["fatiguee", "Fatiguée, fin de nuit", "[vox – low, tired delivery]"],
+    ["humaine", "Humaine, petites imperfections", "[vox – breathy imperfections]"],
+    ["hachee", "Hachée, syllabes détachées", "[Staccato delivery]"],
+    ["rapide", "Débit très rapide", "[Rapid-fire phrasing]"],
+    ["parlee", "Parlée", "[Spoken word]"],
+  ];
+  const NOMS_SECTIONS = { "Verse": "Couplets", "Pre-Chorus": "Pré-refrains", "Chorus": "Refrains", "Final Chorus": "Dernier refrain",
+    "Hook": "Hooks", "Post-Chorus": "Post-refrain", "Bridge": "Pont", "Outro": "Outro", "Finale": "Finale" };
+
   const MAX_STYLE = 1000;
 
   // ---------- Outils ----------
@@ -636,7 +689,7 @@
   const VIDE = () => ({
     genres: [], contre: [], oxy: [], moods: [], voix: [], chant: [], langue: ["sung in french"], instruments: [], prod: [], exclure: [],
     genreLibre: "", libre: "", exclureLibre: "", inspi: "", bpm: 110, bpmOn: true, bpmTouche: false,
-    structure: "classique", fin: "Outro", cues: false, theme: ""
+    structure: "classique", fin: "Outro", cues: false, theme: "", voixSections: {}
   });
   const LONGUEURS = { genreLibre: 120, libre: 200, exclureLibre: 200, theme: 200, inspi: 60, structure: 20, fin: 20 };
 
@@ -655,6 +708,10 @@
     const bpm = Number(brut.bpm);
     if (bpm >= 60 && bpm <= 200) e.bpm = Math.round(bpm);
     for (const k of ["bpmOn", "bpmTouche", "cues"]) if (typeof brut[k] === "boolean") e[k] = brut[k];
+    if (brut.voixSections && typeof brut.voixSections === "object") {
+      const ids = new Set(VOIX_OPTIONS.map(o => o[0]).filter(Boolean));
+      for (const [k, v] of Object.entries(brut.voixSections)) if (NOMS_SECTIONS[k] && ids.has(v)) e.voixSections[k] = v;
+    }
     return e;
   }
   function encoder(e) {
@@ -737,6 +794,19 @@
     if (etat.exclureLibre.trim()) parts.push(etat.exclureLibre.trim());
     return parts.join(", ");
   }
+  function sectionsChantees() {
+    if (instrumental()) return [];
+    const s = STRUCTURES.find(x => x[0] === etat.structure) || STRUCTURES[0];
+    const liste = [];
+    s[2].forEach(brut => {
+      if (brut === "Outro*") return;
+      const base = (brut === "FIN" ? etat.fin : brut).replace(/ \d+$/, "");
+      if (NOMS_SECTIONS[base] && !liste.includes(base)) liste.push(base);
+    });
+    return liste;
+  }
+  const baliseVoix = base => (VOIX_OPTIONS.find(o => o[0] === etat.voixSections[base]) || [])[2] || "";
+
   function structureTexte() {
     const s = STRUCTURES.find(x => x[0] === etat.structure) || STRUCTURES[0];
     return s[2].map(brut => {
@@ -745,7 +815,9 @@
       let cue = etat.cues ? INDICATIONS[base] || "" : "";
       if (brut === "Outro*") cue = "a cappella whisper, vinyl crackle";
       const tete = "[" + tag + (cue ? ": " + cue : "") + "]";
-      const lignes = PLACEHOLDER[brut] || PLACEHOLDER[base] || [];
+      const lignes = [...(PLACEHOLDER[brut] || PLACEHOLDER[base] || [])];
+      const voix = brut !== "Outro*" && !instrumental() ? baliseVoix(base) : "";
+      if (voix && lignes.length) lignes.splice(lignes.length >= 2 ? 1 : 0, 0, voix);
       return [tete, ...lignes].join("\n");
     }).join("\n\n");
   }
@@ -766,7 +838,7 @@
     1: () => etat.genres.length + etat.moods.length + etat.contre.length + etat.oxy.length + (etat.inspi ? 1 : 0) + (etat.genreLibre.trim() ? 1 : 0),
     2: () => etat.voix.length + (instrumental() ? 0 : etat.chant.length),
     3: () => etat.instruments.length + etat.prod.length + etat.exclure.length + (etat.libre.trim() ? 1 : 0) + (etat.exclureLibre.trim() ? 1 : 0),
-    4: () => 0,
+    4: () => sectionsChantees().filter(b => etat.voixSections[b]).length,
   };
 
   function setBox(el, texte, vide) {
@@ -775,7 +847,22 @@
   }
 
   // ---------- Rendu dynamique ----------
+  let signatureVS = "";
+  function rendreVS() {
+    const secs = sectionsChantees();
+    const box = $("vs");
+    const sig = secs.join("|");
+    if (sig !== signatureVS) {
+      signatureVS = sig;
+      box.innerHTML = secs.length ? secs.map(b =>
+        '<label class="vs-row"><span>' + esc(NOMS_SECTIONS[b]) + '</span><select data-section="' + esc(b) + '">' +
+        VOIX_OPTIONS.map(([id, label]) => '<option value="' + id + '">' + esc(label) + '</option>').join("") + '</select></label>').join("")
+        : '<p class="vs-vide">Pas de voix dans ce plan.</p>';
+    }
+    box.querySelectorAll("select[data-section]").forEach(sel => (sel.value = etat.voixSections[sel.dataset.section] || ""));
+  }
   function rendre() {
+    rendreVS();
     document.querySelectorAll(".chips").forEach(box => {
       const g = box.dataset.group;
       const choisis = etat[g];
@@ -916,6 +1003,19 @@
   $("structure").addEventListener("change", e => { etat.structure = e.target.value; rendre(); });
   $("fin").addEventListener("change", e => { etat.fin = e.target.value; rendre(); });
   $("cues").addEventListener("change", e => { etat.cues = e.target.checked; rendre(); });
+  $("vs").addEventListener("change", e => {
+    const sel = e.target.closest("select[data-section]");
+    if (!sel) return;
+    if (sel.value) etat.voixSections[sel.dataset.section] = sel.value; else delete etat.voixSections[sel.dataset.section];
+    rendre();
+  });
+  document.addEventListener("click", e => {
+    const a = e.target.closest("[data-aller-etape]");
+    if (!a) return;
+    e.preventDefault();
+    onglet("generateur", true);
+    etape(a.dataset.allerEtape, true);
+  });
 
   $("reset").addEventListener("click", () => { etat = VIDE(); ouverts.clear(); rendre(); etape(1); flash("C'est reparti de zéro."); });
 
@@ -935,6 +1035,7 @@
       : ["house", "techno", "drum and bass"].includes(g[1]) ? "edm"
       : ["trap", "drill", "french rap"].includes(g[1]) ? "rap" : rnd(["classique", "refrain", "recit", "rupture"]);
     e.cues = Math.random() < 0.5;
+    if (Math.random() < 0.5 && e.structure !== "instrumental") e.voixSections = { Bridge: rnd(["intime", "fragile", "souffle", "chuchote"]) };
     etat = e;
     rendre();
     flash("Nouveau mélange ! Parcours les étapes pour ajuster.");
