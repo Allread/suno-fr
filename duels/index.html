@@ -115,8 +115,8 @@
   <div id="mode-lancer">
     <ol class="steps">
       <li><b>1. Tire le défi</b>Trois roulettes, ou reprends ton tirage de la Roulette à Idées.</li>
-      <li><b>2. Crée ton son</b>Sur <a href="https://suno.com/create" target="_blank" rel="noopener">suno.com/create</a>, puis lance le défi : il part dans #duels et ton son reste secret.</li>
-      <li><b>3. Place au vote</b>Chaque membre qui relève ouvre un duel avec un sondage Discord de 7 jours.</li>
+      <li><b>2. Crée ton son</b>Sur <a href="https://suno.com/create" target="_blank" rel="noopener">suno.com/create</a>, puis lance le défi : il est annoncé dans #défis et ton son reste secret.</li>
+      <li><b>3. Place au vote</b>Chaque membre qui relève ouvre un duel dans #duels, avec un sondage Discord de 7 jours.</li>
     </ol>
 
     <div class="reels">
@@ -151,7 +151,7 @@
 
     <section class="card post" aria-labelledby="lancer-titre">
       <h3 id="lancer-titre">Ton son est prêt ? Lance le défi !</h3>
-      <p class="intro">Le défi est posté dans #duels avec ce tirage. Ton son reste caché : il ne sera dévoilé qu'au moment du duel.</p>
+      <p class="intro">Le défi est annoncé dans #défis avec ce tirage. Ton son reste caché : il ne sera dévoilé qu'au moment du duel.</p>
       <form id="form-lancer" novalidate>
         <div class="grid">
           <label class="field">
@@ -172,7 +172,7 @@
           </label>
         </div>
         <div class="controls">
-          <button id="l-envoi" type="submit">Lancer le défi dans #duels</button>
+          <button id="l-envoi" type="submit">Lancer le défi dans #défis</button>
         </div>
         <p class="status" id="l-status" role="status"></p>
       </form>
@@ -180,7 +180,7 @@
 
     <section class="card ok-card" id="lance-ok" hidden aria-live="polite">
       <h3>Défi lancé !</h3>
-      <p>Il est posté dans #duels. Partage aussi ce lien pour trouver un adversaire :</p>
+      <p>Il est annoncé dans #défis. Partage aussi ce lien pour trouver un adversaire :</p>
       <div class="linkrow">
         <input type="text" id="lance-lien" readonly aria-label="Lien du défi">
         <button class="small" id="lance-copier" type="button">Copier le lien</button>
@@ -522,7 +522,7 @@
         $("l-titre").value = "";
         setStatus("l-status", "");
         $("lance-lien").value = data.lien;
-        $("lance-note").textContent = "Ouvert jusqu'au " + dateFr(data.expire) + ". Ton son reste secret jusqu'au premier duel.";
+        $("lance-note").textContent = "Ouvert jusqu'au " + dateFr(data.expire) + ". Ton son reste secret jusqu'au premier duel, qui sera posté dans #duels.";
         $("lance-ok").hidden = false;
         $("lance-ok").scrollIntoView({ behavior: "smooth", block: "center" });
       } catch (err) {

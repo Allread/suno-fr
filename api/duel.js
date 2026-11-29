@@ -5,7 +5,9 @@
 //
 // Pas de base de données : le défi est rangé dans le lien lui-même, chiffré et signé (AES-256-GCM),
 // donc personne ne peut lire le son du lanceur ni modifier le tirage.
-// Le webhook du salon #duels vit dans la variable d'environnement DISCORD_WEBHOOK_DUELS (jamais envoyée au navigateur).
+// Les webhooks vivent dans des variables d'environnement (jamais envoyées au navigateur) :
+// DISCORD_WEBHOOK_DUELS pour #duels (les duels et leurs sondages), DISCORD_WEBHOOK_DEFIS pour #défis
+// (l'annonce des défis). Sans DISCORD_WEBHOOK_DEFIS, les défis sont annoncés dans #duels.
 const crypto = require("crypto");
 const { LINK_RE, cleanText, escapeMd, normalizeSuno, tirageValide, webhookValide, ipDe, lireCorps, poster } = require("./_discord.js");
 const { creerLimiteur } = require("./_ia.js");
@@ -19,6 +21,7 @@ const limiteRelever = creerLimiteur({ parHeure: 3, maxJour: 200, ecartMs: 60 * 1
 const deja = new Set();                         // anti-doublon (défi + IP, défi + son), en mémoire de l'instance
 
 const webhook = () => process.env.DISCORD_WEBHOOK_DUELS || "";
+const webhookDefis = () => webhookValide(process.env.DISCORD_WEBHOOK_DEFIS) ? process.env.DISCORD_WEBHOOK_DEFIS : webhook();
 const site = () => {
   const s = String(process.env.SITE_URL || "").replace(/\/+$/, "");
   return /^https:\/\/[\w.-]+$/.test(s) ? s : "https://suno-fr.vercel.app";
@@ -121,7 +124,7 @@ module.exports = async (req, res) => {
     const jeton = sceller({ v: 1, p: perso, f: film, s: style, a: m.pseudo, l: m.lien, t: m.titre, e: expire, i: crypto.randomBytes(8).toString("base64url") });
     const lien = site() + "/duels/?d=" + jeton;
 
-    const envoi = await poster(webhook(), {
+    const envoi = await poster(webhookDefis(), {
       username: "Duels · Suno France",
       allowed_mentions: { parse: [] },
       content: "⚔️ **" + escapeMd(m.pseudo) + "** lance un défi ! Même tirage pour tout le monde : qui relève ?\n👉 [Relever le défi](<" + lien + ">)",
@@ -129,7 +132,7 @@ module.exports = async (req, res) => {
         title: "⚔️ Défi de " + escapeMd(m.pseudo),
         url: lien,
         color: COULEUR,
-        description: "Crée ton son avec ce tirage, puis réponds via le lien. Chaque réponse ouvre un duel et la commu vote pendant 7 jours.\nDéfi ouvert jusqu'au <t:" + Math.floor(expire / 1000) + ":D>.",
+        description: "Crée ton son avec ce tirage, puis réponds via le lien. Chaque réponse ouvre un duel dans #duels, où la commu vote pendant 7 jours.\nDéfi ouvert jusqu'au <t:" + Math.floor(expire / 1000) + ":D>.",
         fields: [
           { name: "🎭 Personnage", value: perso, inline: true },
           { name: "🎬 Film", value: film, inline: true },
