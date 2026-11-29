@@ -7,9 +7,9 @@
 // donc personne ne peut lire le son du lanceur ni modifier le tirage.
 // Les webhooks vivent dans des variables d'environnement (jamais envoyées au navigateur) :
 // DISCORD_WEBHOOK_DUELS pour #duels (les duels et leurs sondages), DISCORD_WEBHOOK_DEFIS pour #défis
-// (l'annonce des défis). Sans DISCORD_WEBHOOK_DEFIS, les défis sont annoncés dans #duels.
+// (l'annonce des défis et des duels en cours). Sans DISCORD_WEBHOOK_DEFIS, les défis sont annoncés dans #duels.
 const crypto = require("crypto");
-const { LINK_RE, cleanText, escapeMd, normalizeSuno, tirageValide, webhookValide, ipDe, lireCorps, poster } = require("./_discord.js");
+const { LINK_RE, cleanText, escapeMd, normalizeSuno, tirageValide, webhookValide, ipDe, lireCorps, poster, infosWebhook } = require("./_discord.js");
 const { creerLimiteur } = require("./_ia.js");
 
 const DUREE_DEFI_MS = 14 * 24 * 3600 * 1000;   // un défi reste ouvert 14 jours
@@ -74,6 +74,44 @@ function lireDefi(jeton, maintenant) {
   if (!defi) return { code: 404, error: "Ce lien de défi est invalide. Vérifie que tu l'as copié en entier." };
   if (!(defi.e > maintenant)) return { code: 410, error: "Ce défi a expiré : les défis restent ouverts 14 jours." };
   return { defi };
+}
+
+// Prévient #défis qu'un duel vient de commencer, avec un lien direct vers le duel dans #duels.
+// Seulement si #défis a son propre webhook. Un échec ici n'annule pas le duel, déjà posté.
+async function annoncerDuel(defi, m, jeton, message, maintenant) {
+  const cible = process.env.DISCORD_WEBHOOK_DEFIS || "";
+  if (!webhookValide(cible) || cible === webhook()) return;
+  try {
+    const salon = message && message.channel_id;
+    let serveur = message && message.guild_id;
+    if (salon && !serveur) serveur = ((await infosWebhook(webhook())) || {}).guild_id;
+    const lienDuel = salon && serveur && message.id ? "https://discord.com/channels/" + serveur + "/" + salon + "/" + message.id : "";
+    const ou = salon ? "<#" + salon + ">" : "#duels";
+    const finVote = Math.floor((maintenant + DUREE_VOTE_H * 3600 * 1000) / 1000);
+    const a = escapeMd(defi.a), bb = escapeMd(m.pseudo);
+    const envoi = await poster(cible, {
+      username: "Duels · Suno France",
+      allowed_mentions: { parse: [] },
+      content: "🔥 Un défi vient d'être relevé : **" + a + "** contre **" + bb + "** !",
+      embeds: [{
+        title: "⚔️ Duel en cours : " + a + " contre " + bb,
+        url: lienDuel || undefined,
+        color: COULEUR,
+        description: "Écoutez les deux sons et votez dans " + ou + " jusqu'au <t:" + finVote + ":f>."
+          + (lienDuel ? "\n👉 [Aller au duel et voter](" + lienDuel + ")" : "")
+          + "\n\nLe défi reste ouvert : [le relever à ton tour](" + site() + "/duels/?d=" + jeton + ")",
+        fields: [
+          { name: "🎭 Personnage", value: defi.p, inline: true },
+          { name: "🎬 Film", value: defi.f, inline: true },
+          { name: "🎵 Style", value: defi.s, inline: true }
+        ],
+        timestamp: new Date(maintenant).toISOString()
+      }]
+    });
+    if (!envoi.ok) console.error("Annonce du duel dans #défis impossible :", envoi.error);
+  } catch (e) {
+    console.error("Annonce du duel dans #défis impossible :", e.message);
+  }
 }
 
 const memoriser = cleDoublon => {
@@ -192,6 +230,7 @@ module.exports = async (req, res) => {
   }
   memoriser(cleIp);
   memoriser(cleSon);
+  await annoncerDuel(defi, m, String(b.d), envoi.message, maintenant);
   return reply(200, { ok: true });
 };
 

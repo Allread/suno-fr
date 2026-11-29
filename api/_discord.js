@@ -72,7 +72,25 @@ async function poster(webhook, payload) {
     console.error("Discord a refusé le message", r.status, await r.text().catch(() => ""));
     return { ok: false, code: 502, error: "Discord a refusé le message (code " + r.status + ")." };
   }
-  return { ok: true };
+  let message = null;
+  try { message = await r.json(); } catch (e) {}   // réponse sans contenu : le message est parti quand même
+  return { ok: true, message };
 }
 
-module.exports = { PERSOS, FILMS, STYLES, LINK_RE, cleanText, escapeMd, normalizeSuno, validStyle, tirageValide, webhookValide, ipDe, lireCorps, poster };
+// Serveur et salon d'un webhook (pour fabriquer un lien direct vers un message). Gardé en mémoire.
+const cacheWebhooks = new Map();
+async function infosWebhook(webhook) {
+  if (cacheWebhooks.has(webhook)) return cacheWebhooks.get(webhook);
+  try {
+    const r = await fetch(webhook.split("?")[0]);
+    if (!r.ok) return null;
+    const j = await r.json();
+    const infos = { guild_id: j.guild_id || null, channel_id: j.channel_id || null };
+    if (infos.guild_id) cacheWebhooks.set(webhook, infos);
+    return infos;
+  } catch (e) {
+    return null;
+  }
+}
+
+module.exports = { PERSOS, FILMS, STYLES, LINK_RE, cleanText, escapeMd, normalizeSuno, validStyle, tirageValide, webhookValide, ipDe, lireCorps, poster, infosWebhook };
